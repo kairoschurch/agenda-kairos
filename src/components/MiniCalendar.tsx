@@ -30,7 +30,7 @@ export function MiniCalendar({ value, onChange, min, max }: { value: DateKey[]; 
               disabled={!!disabled}
               onClick={() => toggle(k)}
               className={clsx(
-                'h-10 rounded-lg text-sm tabular-nums transition disabled:opacity-25',
+                'h-10 rounded-lg text-sm transition disabled:opacity-25',
                 !inMonth && 'text-muted/50',
                 sel.has(k) ? 'bg-accent font-semibold text-accent-ink' : 'hover:bg-surface-2',
               )}

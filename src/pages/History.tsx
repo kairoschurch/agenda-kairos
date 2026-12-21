@@ -126,8 +126,8 @@ export function History() {
                     <p className="text-sm"><b>{r.action === 'cadastrou-se' ? 'Novo usuário' : (r.actor_name ?? 'Sistema')}</b> {r.action}{many && <> <b>{gr.length} datas</b></>}</p>
                     <ChevronDown className={`mt-0.5 size-4 shrink-0 text-muted transition ${isOpen ? 'rotate-180' : ''}`} />
                   </div>
-                  {r.summary && <p className="mt-0.5 text-[13px]">{many ? label : r.summary}</p>}
-                  {r.reason && <p className="mt-0.5 text-[13px] text-danger">Motivo: {r.reason}</p>}
+                  {r.summary && <p className="mt-0.5 text-meta">{many ? label : r.summary}</p>}
+                  {r.reason && <p className="mt-0.5 text-meta text-danger">Motivo: {r.reason}</p>}
                   <p className="mt-0.5 text-xs text-muted">{ENTITY_LABEL[r.entity] ?? r.entity} · {fmt(r.at, "dd/MM/yyyy 'às' HH:mm")}</p>
                   {isOpen && many && <p className="mt-2 text-xs"><span className="text-muted">Datas: </span>{[...dates].sort((a, b) => a.slice(3).localeCompare(b.slice(3)) || a.localeCompare(b)).join(', ')}</p>}
                   {isOpen && <Details d={r.details} />}

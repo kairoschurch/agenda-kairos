@@ -79,6 +79,19 @@ export function markLabel(m: Pick<CalendarMark, 'name_pt' | 'name_he'>): string 
   return (m.name_pt || m.name_he) ?? ''
 }
 
+/** Nome da data: português em texto normal, hebraico em itálico serifado */
+export function MarkName({ mark }: { mark: Pick<CalendarMark, 'name_pt' | 'name_he'> }) {
+  if (!mark.name_pt || !mark.name_he) return <>{markLabel(mark)}</>
+  return (
+    <>
+      {mark.name_pt}
+      <span className="sr-only"> (</span>
+      <span className="ml-1.5 font-display text-[1.1em] font-normal italic leading-none tracking-normal">{mark.name_he}</span>
+      <span className="sr-only">)</span>
+    </>
+  )
+}
+
 /** Monta a mensagem de WhatsApp de um ou vários eventos (mesma série) */
 export function waForEvents(
   events: AgendaEvent[], kind: WaMessage['kind'], refs: Refs,
@@ -135,7 +148,7 @@ export function EventCard({ ev, refs }: { ev: AgendaEvent; refs: Refs }) {
         {time}
         <span className="min-w-0 flex-1">
           <span className="block font-medium leading-snug">{ev.title}</span>
-          <span className="block text-[13px] text-muted">
+          <span className="block text-meta text-muted">
             {spacesLabel(ev, refs)}{preachers.length ? ` · ${preachers.join(', ')}` : ''}
           </span>
         </span>
@@ -159,13 +172,13 @@ export function EventCard({ ev, refs }: { ev: AgendaEvent; refs: Refs }) {
           <span className="font-medium leading-snug">{ev.title}</span>
           {ev.status !== 'aprovado' && <StatusBadge status={ev.status} className="shrink-0" />}
         </span>
-        <span className="mt-0.5 flex flex-wrap items-center gap-x-2.5 gap-y-1 text-[13px] text-muted">
+        <span className="mt-0.5 flex flex-wrap items-center gap-x-2.5 gap-y-1 text-meta text-muted">
           <MinistryTag name={ministry?.name ?? ''} color={ministry?.color} />
           <span className="inline-flex items-center gap-1"><MapPin className="size-3.5" />{spacesLabel(ev, refs)}</span>
           {ev.series_id && <span className="inline-flex items-center gap-1"><Repeat className="size-3.5" />Série</span>}
         </span>
         {(preachers.length > 0 || change || ev.conflict_override) && (
-          <span className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-[13px]">
+          <span className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-meta">
             {preachers.length > 0 && <span className="text-muted">Pregador: {preachers.join(', ')}</span>}
             {change && <span className="inline-flex items-center gap-1 text-warn"><CalendarClock className="size-3.5" />Alteração pendente</span>}
             {ev.conflict_override && <span className="inline-flex items-center gap-1 text-warn"><AlertTriangle className="size-3.5" />Conflito liberado</span>}
@@ -184,7 +197,7 @@ export function MarkChip({ mark }: { mark: CalendarMark }) {
       <span className={clsx('mt-1.5 size-2 shrink-0 rounded-full', festa ? 'bg-festa' : 'bg-muted/60')} aria-hidden />
       <span>
         <span className="sr-only">{festa ? 'Festa do Senhor: ' : 'Outras datas: '}</span>
-        <span className={clsx(festa && 'font-medium text-ink')}>{markLabel(mark)}</span>
+        <span className={clsx(festa && 'font-medium text-ink')}><MarkName mark={mark} /></span>
         {mark.note && <span className="text-muted"> · {mark.note}</span>}
       </span>
     </p>

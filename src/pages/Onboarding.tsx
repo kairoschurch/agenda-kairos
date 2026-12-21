@@ -46,7 +46,7 @@ export function Onboarding() {
 
   return (
     <Shell>
-      <h1 className="text-2xl font-semibold">Bem-vindo(a)!</h1>
+      <h1 className="font-display font-medium text-[28px] leading-tight">Bem-vindo(a)!</h1>
       <p className="mt-1 mb-6 text-sm text-muted">Preencha seus dados. Um admin vai conferir e liberar seu acesso.</p>
       <div className="space-y-4">
         <Field label="Nome completo"><Input value={name} onChange={(e) => setName(e.target.value)} autoComplete="name" /></Field>
@@ -82,7 +82,7 @@ export function Waiting() {
     <Shell>
       <div className="flex flex-col items-center text-center">
         {rejected ? <XCircle className="mb-4 size-12 text-danger" /> : <Clock className="mb-4 size-12 text-muted" />}
-        <h1 className="text-xl font-semibold">
+        <h1 className="font-display font-medium text-[26px] leading-tight">
           {profile?.status === 'recusado' ? 'Cadastro não aprovado' : profile?.status === 'inativo' ? 'Acesso desativado' : 'Cadastro enviado'}
         </h1>
         <p className="mt-2 text-sm text-muted">

@@ -7,8 +7,8 @@ function Shell({ title, children }: { title: string; children: ReactNode }) {
       <header className="pt-safe border-b border-line px-5 py-4">
         <a href="/" className="inline-block"><Logo className="h-8" /></a>
       </header>
-      <main className="mx-auto max-w-2xl px-5 py-8 text-[15px] leading-relaxed [&_h2]:mt-6 [&_h2]:mb-2 [&_h2]:font-semibold [&_li]:ml-5 [&_li]:list-disc [&_p]:mb-3">
-        <h1 className="mb-1 text-2xl font-semibold">{title}</h1>
+      <main className="mx-auto max-w-xl px-5 py-8 text-base leading-relaxed [&_h2]:mt-7 [&_h2]:mb-2 [&_h2]:font-display [&_h2]:text-xl [&_h2]:font-medium [&_li]:ml-5 [&_li]:list-disc [&_p]:mb-3">
+        <h1 className="mb-1 font-display font-medium text-[28px] leading-tight">{title}</h1>
         <p className="text-sm text-muted">Agenda Kairós · Kairós Church — Casa Apostólica · Atualizado em dezembro de 2026</p>
         {children}
         <p className="mt-8"><a href="/" className="underline">Voltar para a Agenda</a></p>

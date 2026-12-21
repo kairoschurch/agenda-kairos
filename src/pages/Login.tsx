@@ -51,7 +51,7 @@ export function Login() {
         <div className="mb-10 flex justify-center">
           <Logo className="h-20 text-white" />
         </div>
-        <h1 className="mb-1 text-center text-xl font-semibold">Agenda da Igreja</h1>
+        <h1 className="mb-1.5 text-center font-display font-medium text-[30px] leading-tight">Agenda da Igreja</h1>
         <p className="mb-8 text-center text-sm text-white/75">Acesso exclusivo para a liderança</p>
 
         <button

@@ -47,7 +47,7 @@ function GroupCard({ g, refs, right, children }: { g: Group; refs: ReturnType<ty
           </div>
           {right ?? <ChevronRight className="size-5 shrink-0 text-muted" />}
         </div>
-        <div className="mt-2 space-y-0.5 text-[13px] text-muted">
+        <div className="mt-2 space-y-0.5 text-meta text-muted">
           <p className="flex items-center gap-1.5">
             {g.events.length > 1 ? <Repeat className="size-3.5" /> : <CalendarClock className="size-3.5" />}
             {g.events.length > 1 ? `${g.summary ? g.summary + ' · ' : ''}${describeDates(dates)}` : <span className="capitalize">{fmt(first.starts_at, "EEE, dd/MM/yyyy")}</span>}
@@ -66,7 +66,7 @@ function RequestStatus({ g, refs }: { g: Group; refs: ReturnType<typeof useRefs>
   const change = g.events.some((e) => e.event_changes.some((c) => c.status === 'pendente'))
   const supports = first.event_supports
   return (
-    <div className="mt-2 space-y-1 text-[13px]">
+    <div className="mt-2 space-y-1 text-meta">
       {first.status === 'pendente' && <p className="text-warn">Enviado em {fmt(first.created_at, "dd/MM 'às' HH:mm")} · aguardando um admin</p>}
       {first.status === 'aprovado' && first.decided_at && <p className="text-ok">Aprovado em {fmt(first.decided_at, 'dd/MM')}</p>}
       {first.status === 'recusado' && <p className="text-danger">Recusado{first.decision_reason ? `: ${first.decision_reason}` : ''}</p>}
@@ -253,8 +253,8 @@ export function Approvals() {
                     const first = g.events[0]
                     return (
                       <GroupCard key={g.key} g={g} refs={refs}>
-                        <p className="mt-1 text-[13px] text-muted">Pedido por {profiles.name(first.created_by) ?? '—'} em {fmt(first.created_at, "dd/MM 'às' HH:mm")}</p>
-                        {first.event_supports.length > 0 && <p className="mt-1 text-[13px] text-muted">Apoio: {first.event_supports.map((s) => refs.supportType.get(s.support_type_id)?.name).join(', ')}</p>}
+                        <p className="mt-1 text-meta text-muted">Pedido por {profiles.name(first.created_by) ?? '—'} em {fmt(first.created_at, "dd/MM 'às' HH:mm")}</p>
+                        {first.event_supports.length > 0 && <p className="mt-1 text-meta text-muted">Apoio: {first.event_supports.map((s) => refs.supportType.get(s.support_type_id)?.name).join(', ')}</p>}
                         {first.description && <p className="mt-2 line-clamp-3 text-sm">{first.description}</p>}
                         {g.events.length > 1 && (
                           <fieldset className="mt-3">
@@ -298,11 +298,11 @@ export function Approvals() {
                       <Link to={`/evento/${c.event.id}`} className="block">
                         <p className="font-medium">{c.event.title}</p>
                         <MinistryTag name={refs.ministry.get(c.event.ministry_id)?.name ?? ''} color={refs.ministry.get(c.event.ministry_id)?.color} />
-                        <div className="mt-2 grid gap-1 text-[13px]">
+                        <div className="mt-2 grid gap-1 text-meta">
                           <p className="text-muted line-through"><span className="capitalize">{fmt(c.event.starts_at, 'EEE, dd/MM')}</span> · {fmtRange(c.event.starts_at, c.event.ends_at)} · {spacesLabel(c.event, refs)}</p>
                           <p><span className="capitalize">{fmt(c.starts_at, 'EEE, dd/MM')}</span> · {fmtRange(c.starts_at, c.ends_at)} · {c.location_text ? `Externo · ${c.location_text}` : spaceNames(c.space_ids, refs)}</p>
                         </div>
-                        <p className="mt-1 text-[13px] text-muted">Por {profiles.name(c.requested_by) ?? '—'}</p>
+                        <p className="mt-1 text-meta text-muted">Por {profiles.name(c.requested_by) ?? '—'}</p>
                       </Link>
                       <div className="mt-3 flex gap-2">
                         <Button variant="ok" size="md" className="flex-1" loading={busy === c.id} onClick={() => decideChange(c, true, null)}><Check className="size-4" />Aprovar</Button>
@@ -446,9 +446,9 @@ export function Supports() {
                         <SupportBadge name={st?.name ?? ''} status={r.status} />
                       </div>
                       <MinistryTag name={ministry?.name ?? ''} color={ministry?.color} />
-                      <p className="mt-2 text-[13px] text-muted"><span className="capitalize">{fmt(r.event.starts_at, "EEE, dd/MM/yyyy")}</span> · {fmtRange(r.event.starts_at, r.event.ends_at, r.event.time_tbd)}</p>
-                      <p className="text-[13px] text-muted">{spacesLabel(r.event, refs)}</p>
-                      {r.note && <p className="mt-1 text-[13px]">Obs.: {r.note}</p>}
+                      <p className="mt-2 text-meta text-muted"><span className="capitalize">{fmt(r.event.starts_at, "EEE, dd/MM/yyyy")}</span> · {fmtRange(r.event.starts_at, r.event.ends_at, r.event.time_tbd)}</p>
+                      <p className="text-meta text-muted">{spacesLabel(r.event, refs)}</p>
+                      {r.note && <p className="mt-1 text-meta">Obs.: {r.note}</p>}
                       {r.responded_by && <p className="text-xs text-muted">Respondido por {profiles.name(r.responded_by)}</p>}
                     </Link>
                     <div className="mt-3 flex gap-2">

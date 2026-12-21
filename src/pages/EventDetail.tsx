@@ -279,7 +279,7 @@ export function EventDetail() {
           </Section>
         )}
 
-        <Section title="Registro">
+        {(ev.created_by || ev.decided_at || ev.decision_reason || ev.cancelled_at) && <Section title="Registro">
           <div className="space-y-1 px-1 text-sm text-muted">
             {ev.created_by && <p>{ev.is_fixed ? 'Criado' : ev.status === 'pendente' || !ev.decided_by || ev.decided_by !== ev.created_by ? 'Solicitado' : 'Criado'} por {profiles.name(ev.created_by) ?? '—'} em {fmt(ev.created_at, "dd/MM/yyyy 'às' HH:mm")}</p>}
             {ev.decided_at && ev.decided_by && ev.decided_by !== ev.created_by && (
@@ -288,7 +288,7 @@ export function EventDetail() {
             {ev.decision_reason && <p className="text-danger">Motivo: {ev.decision_reason}</p>}
             {ev.cancelled_at && <p>Cancelado por {profiles.name(ev.cancelled_by) ?? '—'} em {fmt(ev.cancelled_at, "dd/MM/yyyy 'às' HH:mm")}{ev.cancel_reason ? ` · ${ev.cancel_reason}` : ''}</p>}
           </div>
-        </Section>
+        </Section>}
 
         {/* Ações */}
         <div className="mt-2 grid gap-2 sm:grid-cols-2">

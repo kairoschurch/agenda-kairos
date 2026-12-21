@@ -198,7 +198,7 @@ export function Agenda() {
                     aria-pressed={isSel}
                   />
                   <span className={clsx(
-                    'pointer-events-none relative flex size-7 items-center justify-center rounded-full text-[13px] tabular-nums lg:self-start',
+                    'pointer-events-none relative flex size-7 items-center justify-center rounded-full text-meta lg:self-start',
                     k === today && 'bg-accent font-semibold text-accent-ink',
                     festa && (k === today ? 'ring-2 ring-festa ring-offset-1 ring-offset-surface' : 'font-semibold text-festa ring-2 ring-inset ring-festa/70'),
                     // Marcações (anel) x eventos (pontinhos): Outras datas = anel tracejado discreto
@@ -261,7 +261,7 @@ export function Agenda() {
             const mks = marksByDay.get(k) ?? []
             return (
               <section key={k} className="mb-5">
-                <h2 className="mb-2 flex items-center gap-2 px-1 text-sm font-semibold">
+                <h2 className="mb-2 flex items-center gap-2 px-1 font-display font-medium text-[17px] leading-snug">
                   {fmtDay(k)}
                   {k === today && <span className="rounded-full bg-accent px-2 text-xs leading-5 text-accent-ink">Hoje</span>}
                 </h2>

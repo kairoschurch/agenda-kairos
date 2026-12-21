@@ -25,7 +25,7 @@ import { buildMessage } from '../lib/whatsapp'
 export function Block({ id, title, children, hint, error }: { id?: string; title: string; children: ReactNode; hint?: ReactNode; error?: ReactNode }) {
   return (
     <Card className={clsx('mb-4 scroll-mt-20 p-4', error && 'border-danger/50')}>
-      <h2 id={id} className="mb-3 scroll-mt-24 font-semibold">{title}</h2>
+      <h2 id={id} className="mb-3 scroll-mt-24 font-display font-medium text-lg leading-snug">{title}</h2>
       {hint && <p className="-mt-2 mb-3 text-sm text-muted">{hint}</p>}
       {children}
       {error && <p className="mt-3 text-sm text-danger">{error}</p>}
@@ -349,7 +349,7 @@ export function NewRequest() {
         <Page>
           <div className="flex flex-col items-center py-8 text-center">
             <CheckCircle2 className="mb-3 size-14 text-ok" />
-            <h2 className="text-xl font-semibold">{isAdmin ? 'Pronto, já está na agenda!' : 'Solicitação enviada!'}</h2>
+            <h2 className="font-display font-medium text-[26px] leading-tight">{isAdmin ? 'Pronto, já está na agenda!' : 'Solicitação enviada!'}</h2>
             <p className="mt-1 text-sm text-muted">
               {done.count} data{done.count > 1 ? 's' : ''} · {isAdmin ? 'aprovado direto (registrado no histórico)' : 'aguardando aprovação de um admin'}
             </p>

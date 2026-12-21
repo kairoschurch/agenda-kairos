@@ -127,7 +127,7 @@ export function Empty({ icon, title, children }: { icon?: ReactNode; title: stri
   return (
     <div className="flex flex-col items-center px-6 py-14 text-center">
       {icon && <div className="mb-3 text-muted">{icon}</div>}
-      <p className="font-medium">{title}</p>
+      <p className="font-display font-medium text-lg">{title}</p>
       {children && <div className="mt-1 text-sm text-muted">{children}</div>}
     </div>
   )
@@ -143,7 +143,7 @@ export function Section({ title, action, children, className }: { title?: ReactN
     <section className={clsx('mb-6', className)}>
       {(title || action) && (
         <div className="mb-2 flex items-center justify-between gap-2 px-1">
-          {title && <h2 className="text-[15px] font-semibold text-ink">{title}</h2>}
+          {title && <h2 className="font-display font-medium text-lg leading-snug text-ink">{title}</h2>}
           {action}
         </div>
       )}
@@ -163,7 +163,7 @@ export function Tabs<T extends string>({ value, onChange, items }: { value: T; o
           aria-selected={value === it.value}
           onClick={() => onChange(it.value)}
           className={clsx(
-            'flex h-10 min-w-0 flex-1 items-center justify-center gap-1 whitespace-nowrap rounded-lg px-1.5 text-[13px] font-medium transition sm:px-3 sm:text-sm',
+            'flex h-10 min-w-0 flex-1 items-center justify-center gap-1 whitespace-nowrap rounded-lg px-1.5 text-meta font-medium transition sm:px-3 sm:text-sm',
             value === it.value ? 'bg-surface text-ink shadow-sm' : 'text-muted',
           )}
         >
@@ -228,7 +228,7 @@ export function Sheet({ open, onClose, title, children, footer }: { open: boolea
       <div ref={panelRef} role="dialog" aria-modal="true" aria-labelledby={titleId} tabIndex={-1}
         className="relative flex max-h-[92dvh] w-full flex-col rounded-t-3xl bg-surface shadow-2xl outline-none md:max-w-lg md:rounded-3xl">
         <div className="flex items-center justify-between gap-3 px-5 pt-4 pb-2">
-          <h3 id={titleId} className="text-lg font-semibold">{title}</h3>
+          <h3 id={titleId} className="font-display font-medium text-[21px] leading-tight">{title}</h3>
           <button onClick={onClose} className="-mr-2 flex size-11 items-center justify-center rounded-full text-muted hover:bg-surface-2" aria-label="Fechar">
             <X className="size-5" />
           </button>

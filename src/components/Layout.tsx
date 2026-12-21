@@ -113,7 +113,7 @@ export function PageHeader({ title, subtitle, back, actions, wide }: { title: Re
       <div className={clsx('mx-auto flex min-h-14 items-center gap-2 px-4 py-2', wide ? 'max-w-6xl' : 'max-w-3xl')}>
         {back}
         <div className="min-w-0 flex-1">
-          <h1 className="truncate text-lg font-semibold leading-tight">{title}</h1>
+          <h1 className="truncate font-display font-medium text-[22px] leading-[1.2] md:text-2xl">{title}</h1>
           {subtitle && <p className="truncate text-xs text-muted">{subtitle}</p>}
         </div>
         {actions}

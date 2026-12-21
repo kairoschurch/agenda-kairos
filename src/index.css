@@ -1,5 +1,31 @@
 @import 'tailwindcss';
-@import '@fontsource-variable/inter';
+@import '@fontsource-variable/public-sans/wght.css';
+@import '@fontsource-variable/newsreader/opsz.css';
+@import '@fontsource-variable/newsreader/wght-italic.css'; /* itálico só em tamanho de texto: sem eixo óptico, arquivo menor */
+
+/*
+  Tipografia
+  - Newsreader (serifada, com tamanho óptico): títulos de página, de seção e de janela; dias da agenda.
+  - Public Sans (da família Franklin, a sem-serifa clássica dos jornais): todo o resto —
+    texto, botões, rótulos e horários (algarismos tabulares). Par editorial com a Newsreader.
+  Fontes de reserva com métricas ajustadas para o texto não "pular" enquanto a fonte carrega.
+*/
+@font-face {
+  font-family: 'Public Sans Fallback';
+  src: local('Arial'), local('Helvetica Neue');
+  size-adjust: 104%;
+  ascent-override: 91.4%;
+  descent-override: 21.6%;
+  line-gap-override: 0%;
+}
+@font-face {
+  font-family: 'Newsreader Fallback';
+  src: local('Times New Roman'), local('Times'), local('Georgia');
+  size-adjust: 112.4%;
+  ascent-override: 65.4%;
+  descent-override: 23.6%;
+  line-gap-override: 0%;
+}
 
 @custom-variant dark (&:where(.dark, .dark *));
 
@@ -45,7 +71,15 @@
 }
 
 @theme inline {
-  --font-sans: 'Inter Variable', ui-sans-serif, system-ui, -apple-system, sans-serif;
+  --font-sans: 'Public Sans Variable', 'Public Sans Fallback', ui-sans-serif, system-ui, sans-serif;
+  --font-display: 'Newsreader Variable', 'Newsreader Fallback', Georgia, serif;
+  /* Public Sans tem olho (altura-x) um pouco menor que a Inter: meio ponto a mais mantém a leitura */
+  --text-xs: 0.78125rem;
+  --text-xs--line-height: 1.4;
+  --text-sm: 0.90625rem;
+  --text-sm--line-height: 1.45;
+  --text-meta: 0.84375rem;
+  --text-meta--line-height: 1.4;
   --color-brand: var(--brand);
   --color-bg: var(--bg);
   --color-surface: var(--surface);
@@ -72,7 +106,15 @@ body {
 }
 
 body {
-  font-feature-settings: 'cv11', 'ss01';
+  font-family: var(--font-sans);
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  text-rendering: optimizeLegibility;
+}
+
+/* Texto claro sobre fundo escuro parece mais fino: um respiro a mais */
+.dark body {
+  letter-spacing: 0.005em;
 }
 
 ::selection {
@@ -106,6 +148,24 @@ textarea {
   .tabular-nums,
   time {
     font-variant-numeric: tabular-nums;
+  }
+  h1,
+  h2,
+  h3 {
+    text-wrap: balance;
+  }
+  a,
+  .underline {
+    text-underline-offset: 0.2em;
+    text-decoration-thickness: 1px;
+  }
+  p {
+    text-wrap: pretty;
+  }
+  .font-display {
+    font-optical-sizing: auto;
+    font-feature-settings: 'kern', 'liga', 'lnum';
+    letter-spacing: -0.012em;
   }
 }
 

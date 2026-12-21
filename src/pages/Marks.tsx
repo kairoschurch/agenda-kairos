@@ -2,7 +2,7 @@ import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { ArrowLeft, ChevronLeft, ChevronRight, Plus, Trash2, Wand2 } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { markLabel } from '../components/domain'
+import { MarkName } from '../components/domain'
 import { Page, PageHeader } from '../components/Layout'
 import { Button, Card, ConfirmSheet, Empty, ErrorBox, Field, Input, PageLoading, Section, Select, Sheet, useToast } from '../components/ui'
 import { cap, MONTHS, todayKey, WEEKDAYS_ABBR } from '../lib/dates'
@@ -56,7 +56,7 @@ export function Marks() {
         <div className="mb-4 flex items-center justify-between">
           <div className="flex items-center gap-1">
             <button onClick={() => setYear(year - 1)} className="flex size-11 items-center justify-center rounded-full hover:bg-surface-2" aria-label="Ano anterior"><ChevronLeft className="size-5" /></button>
-            <span className="w-14 text-center text-lg font-semibold">{year}</span>
+            <span className="w-16 text-center font-display font-medium text-[22px]">{year}</span>
             <button onClick={() => setYear(year + 1)} className="flex size-11 items-center justify-center rounded-full hover:bg-surface-2" aria-label="Próximo ano"><ChevronRight className="size-5" /></button>
           </div>
           <div className="flex gap-2">
@@ -73,10 +73,10 @@ export function Marks() {
                 {items.map((m) => (
                   <button key={m.id} type="button" onClick={() => setEditing(m)} className="flex w-full items-start gap-3 p-3 text-left">
                     <span className="w-9 shrink-0 text-center leading-tight">
-                      <span className={`block text-base font-semibold tabular-nums ${m.category === 'festa_senhor' ? 'text-festa' : ''}`}>{m.date.slice(8, 10)}</span>
+                      <span className={`block text-base font-semibold ${m.category === 'festa_senhor' ? 'text-festa' : ''}`}>{m.date.slice(8, 10)}</span>
                       <span className="block text-xs text-muted">{WEEKDAYS_ABBR[new Date(m.date + 'T12:00:00').getDay()]}</span>
                     </span>
-                    <span className="text-sm"><span className={m.category === 'festa_senhor' ? 'font-medium' : ''}>{markLabel(m)}</span>{m.note && <span className="text-muted"> · {m.note}</span>}</span>
+                    <span className="text-sm"><span className={m.category === 'festa_senhor' ? 'font-medium' : ''}><MarkName mark={m} /></span>{m.note && <span className="text-muted"> · {m.note}</span>}</span>
                   </button>
                 ))}
               </Card>

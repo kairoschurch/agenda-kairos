@@ -57,13 +57,13 @@ function Schedule() {
                 </div>
                 <div className="min-w-0 flex-1">
                   <p className="truncate text-sm font-medium">{ev.title}</p>
-                  <p className="text-[13px] text-muted tabular-nums">{fmtRange(ev.starts_at, ev.ends_at, ev.time_tbd)}</p>
+                  <p className="text-meta text-muted tabular-nums">{fmtRange(ev.starts_at, ev.ends_at, ev.time_tbd)}</p>
                   {ev.event_people.length ? (
-                    <p className="mt-0.5 text-[13px]">
+                    <p className="mt-0.5 text-meta">
                       {ev.event_people.map((p) => `${p.person?.name} (${p.role}${p.confirmed ? ', confirmado' : ''})`).join(' · ')}
                     </p>
                   ) : (
-                    <p className={urgent ? 'mt-0.5 text-[13px] font-medium text-warn' : 'mt-0.5 text-[13px] text-muted'}>
+                    <p className={urgent ? 'mt-0.5 text-meta font-medium text-warn' : 'mt-0.5 text-meta text-muted'}>
                       {urgent ? 'Sem pregador · faltam menos de 14 dias' : 'Pregador a definir'}
                     </p>
                   )}

@@ -67,9 +67,9 @@ export function Users() {
                     {p.avatar_url ? <img src={p.avatar_url} alt="" className="size-10 rounded-full" referrerPolicy="no-referrer" /> : <div className="flex size-10 items-center justify-center rounded-full bg-surface-2 font-semibold">{(p.full_name || p.email)[0]?.toUpperCase()}</div>}
                     <div className="min-w-0 flex-1">
                       <p className="font-medium">{p.full_name || '(sem nome)'} <span className="text-xs font-normal text-muted">· {p.title}{p.role !== 'lider' ? ` · ${ROLE_LABEL[p.role]}` : ''}</span></p>
-                      <p className="truncate text-[13px] text-muted">{p.email}</p>
+                      <p className="truncate text-meta text-muted">{p.email}</p>
                       {p.phone && (
-                        <p className="mt-0.5 flex items-center gap-3 text-[13px]">
+                        <p className="mt-0.5 flex items-center gap-3 text-meta">
                           <a href={`tel:${digits}`} className="inline-flex items-center gap-1 text-muted"><Phone className="size-3.5" />{p.phone}</a>
                           <a href={`https://wa.me/55${digits.replace(/^55/, '')}`} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 text-muted"><MessageCircle className="size-3.5" />WhatsApp</a>
                         </p>
