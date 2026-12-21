@@ -1,7 +1,9 @@
-import { CalendarPlus, ChevronRight, Copy, LogOut, Monitor, Moon, RefreshCw, Sun } from 'lucide-react'
+import { CalendarPlus, ChevronRight, Copy, LogOut, Monitor, Moon, RefreshCw, Smartphone, Sun } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { Logo } from '../components/domain'
+import { InstallSheet } from '../components/InstallPrompt'
+import { isMobileDevice, isStandalone } from '../lib/install'
 import { Page, PageHeader, useNavItems } from '../components/Layout'
 import { Button, Card, Chip, ConfirmSheet, Field, Input, Section, useToast } from '../components/ui'
 import { rpc, useRefs } from '../lib/api'
@@ -121,6 +123,8 @@ export function More() {
   const { more } = useNavItems()
   const { profile, signOut } = useAuth()
   const extra = more
+  const [installOpen, setInstallOpen] = useState(false)
+  const showInstall = !isStandalone() && isMobileDevice()
   return (
     <>
       <PageHeader title="Mais" />
@@ -130,6 +134,13 @@ export function More() {
         </div>
         <p className="mb-3 px-1 text-sm text-muted">Olá, {profile?.full_name?.split(' ')[0] || 'líder'}!</p>
         <Card className="mb-6 divide-y divide-line">
+          {showInstall && (
+            <button type="button" onClick={() => setInstallOpen(true)} className="flex w-full items-center gap-3 p-4 text-left">
+              <span className="text-muted"><Smartphone className="size-5" /></span>
+              <span className="flex-1">Adicionar à tela inicial</span>
+              <ChevronRight className="size-4 text-muted" />
+            </button>
+          )}
           <Link to="/perfil#calendario" className="flex items-center gap-3 p-4">
             <span className="text-muted"><CalendarPlus className="size-5" /></span>
             <span className="flex-1">Agenda no calendário do celular</span>
@@ -148,6 +159,7 @@ export function More() {
         <Section title="Aparência"><ThemePicker /></Section>
         <Button variant="secondary" block onClick={signOut}><LogOut className="size-4" />Sair</Button>
         <p className="mt-6 text-center text-xs text-muted">Agenda Kairós · Kairós Church — Casa Apostólica</p>
+        <InstallSheet open={installOpen} onClose={() => setInstallOpen(false)} />
       </Page>
     </>
   )

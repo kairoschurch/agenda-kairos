@@ -8,7 +8,7 @@ import { Button, Chip, Sheet, Spinner } from '../components/ui'
 import { useEvents, useMarks, useRefs } from '../lib/api'
 import { useAuth } from '../lib/auth'
 import {
-  addDays, addMonthsKey, dateKeyOf, daysInMonth, firstOfMonth, fmtDay, lastOfMonth, monthLabel, parseKey,
+  addDays, addMonthsKey, cap, dateKeyOf, daysInMonth, firstOfMonth, fmtDay, lastOfMonth, monthLabel, MONTHS, parseKey,
   timeOf, todayKey, weekday, WEEKDAYS_ABBR, type DateKey,
 } from '../lib/dates'
 import type { AgendaEvent, CalendarMark } from '../lib/supabase'
@@ -153,11 +153,13 @@ export function Agenda() {
     <>
       <PageHeader
         wide
-        title={monthLabel(month)}
+        // Celular: mês em destaque e o ano embaixo (nomes longos como "Novembro 2027" não cabem ao lado dos botões)
+        title={<><span className="md:hidden">{cap(MONTHS[parseKey(month).m - 1])}</span><span className="hidden md:inline">{monthLabel(month)}</span></>}
+        subtitle={<span className="md:hidden">{parseKey(month).y}</span>}
         actions={
           <div className="flex items-center gap-1">
             {loading && <Spinner className="size-4" />}
-            <Button variant="ghost" size="md" className="px-3" onClick={() => go(firstOfMonth(today), today)}>Hoje</Button>
+            <Button variant="ghost" size="md" className="px-2.5" onClick={() => go(firstOfMonth(today), today)}>Hoje</Button>
             <button onClick={() => moveMonth(-1)} className={headerBtn} aria-label="Mês anterior"><ChevronLeft className="size-5" /></button>
             <button onClick={() => moveMonth(1)} className={headerBtn} aria-label="Próximo mês"><ChevronRight className="size-5" /></button>
             <button onClick={() => setFilterOpen(true)} className={clsx(headerBtn, 'relative')} aria-label={activeFilters ? `Filtros (${activeFilters} ativos)` : 'Filtros'}>

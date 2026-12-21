@@ -1,4 +1,5 @@
 import clsx from 'clsx'
+import { AutoInstallPrompt } from './InstallPrompt'
 import {
   CalendarDays, CheckSquare, ClipboardList, Handshake, History, Menu, Plus, Settings, UserRound, Users, Mic2,
 } from 'lucide-react'
@@ -86,6 +87,8 @@ export function Layout() {
       <main className={clsx('min-w-0 flex-1 md:pb-10', hideNav ? 'pb-6' : 'pb-24')}>
         <Outlet />
       </main>
+
+      <AutoInstallPrompt />
 
       {/* Barra inferior (celular) */}
       <nav className={clsx('pb-safe fixed inset-x-0 bottom-0 z-40 border-t border-line bg-surface/95 backdrop-blur md:hidden', hideNav && 'hidden')}>
