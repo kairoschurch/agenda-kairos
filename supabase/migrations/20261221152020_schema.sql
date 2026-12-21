@@ -1,5 +1,5 @@
 -- Agenda Kairós — estrutura do banco
--- Todas as alterações de negócio passam por funções (RPC) em 20261221000002_functions.sql.
+-- Todas as alterações de negócio passam por funções (RPC) no arquivo de migração *_functions.sql.
 
 create extension if not exists pgcrypto;
 
