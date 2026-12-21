@@ -1,0 +1,29 @@
+# Backup semanal do banco (estrutura + dados), guardado como artefato do GitHub por 90 dias.
+# Precisa do segredo SUPABASE_DB_URL: Supabase → Connect → "Session pooler" (com a senha do banco).
+name: Backup semanal
+
+on:
+  schedule:
+    - cron: '43 6 * * 0' # domingo, 3h43 (Brasília)
+  workflow_dispatch:
+
+jobs:
+  backup:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: supabase/setup-cli@v1
+        with:
+          version: latest
+      - name: Exportar banco
+        env:
+          SUPABASE_DB_URL: ${{ secrets.SUPABASE_DB_URL }}
+        run: |
+          mkdir backup
+          supabase db dump --db-url "$SUPABASE_DB_URL" -f backup/estrutura.sql
+          supabase db dump --db-url "$SUPABASE_DB_URL" --data-only -f backup/dados.sql
+          supabase db dump --db-url "$SUPABASE_DB_URL" --role-only -f backup/papeis.sql
+      - uses: actions/upload-artifact@v4
+        with:
+          name: backup-${{ github.run_number }}
+          path: backup/
+          retention-days: 90

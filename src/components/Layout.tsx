@@ -1,0 +1,122 @@
+import clsx from 'clsx'
+import {
+  CalendarDays, CheckSquare, ClipboardList, Handshake, History, Menu, Plus, Settings, UserRound, Users, Mic2,
+} from 'lucide-react'
+import type { ReactNode } from 'react'
+import { NavLink, Outlet, useLocation } from 'react-router-dom'
+import { usePendingCounts, useRefs } from '../lib/api'
+import { useAuth } from '../lib/auth'
+import { Logo } from './domain'
+
+interface Item { to: string; label: string; icon: ReactNode; badge?: number; show: boolean }
+
+export function useNavItems() {
+  const { isAdmin, ministryIds } = useAuth()
+  const refs = useRefs()
+  const counts = usePendingCounts(isAdmin)
+  const supportMember = (refs.data?.supportTypes ?? []).some((s) => ministryIds.includes(s.ministry_id))
+  const approvals = (counts.data?.events ?? 0) + (counts.data?.changes ?? 0)
+  const items: Item[] = [
+    { to: '/', label: 'Agenda', icon: <CalendarDays className="size-5" />, show: true },
+    { to: '/minhas', label: 'Minhas', icon: <ClipboardList className="size-5" />, show: true },
+    { to: '/aprovacoes', label: 'Aprovações', icon: <CheckSquare className="size-5" />, badge: approvals, show: isAdmin },
+    { to: '/apoios', label: 'Apoios', icon: <Handshake className="size-5" />, show: isAdmin || supportMember },
+    { to: '/escala', label: 'Pregadores', icon: <Mic2 className="size-5" />, show: isAdmin },
+    { to: '/usuarios', label: 'Usuários', icon: <Users className="size-5" />, badge: counts.data?.users, show: isAdmin },
+    { to: '/historico', label: 'Histórico', icon: <History className="size-5" />, show: isAdmin },
+    { to: '/config', label: 'Configurações', icon: <Settings className="size-5" />, show: isAdmin },
+    { to: '/perfil', label: 'Meu perfil', icon: <UserRound className="size-5" />, show: true },
+  ]
+  return { items: items.filter((i) => i.show), isAdmin, supportMember, counts: counts.data }
+}
+
+function Badge({ n }: { n?: number }) {
+  if (!n) return null
+  return (
+    <span className="absolute -top-1 -right-2 min-w-5 rounded-full bg-danger px-1 text-center text-[11px] font-semibold leading-5 text-white dark:text-black">
+      {n > 99 ? '99+' : n}
+    </span>
+  )
+}
+
+export function Layout() {
+  const { items, isAdmin, supportMember, counts } = useNavItems()
+  const loc = useLocation()
+  const fourth = isAdmin ? items.find((i) => i.to === '/aprovacoes') : supportMember ? items.find((i) => i.to === '/apoios') : null
+  const hideNav = /^\/(solicitar|evento\/[^/]+\/editar)/.test(loc.pathname)
+  const moreBadge = isAdmin ? (counts?.users ?? 0) : 0
+  const moreActive = ['/escala', '/usuarios', '/historico', '/config', '/perfil', '/mais'].some((p) => loc.pathname.startsWith(p))
+    || (!isAdmin && loc.pathname.startsWith('/apoios') && !fourth)
+
+  const tab = (to: string, label: string, icon: ReactNode, badge?: number, active?: boolean) => (
+    <NavLink
+      to={to}
+      end={to === '/'}
+      className={({ isActive }) => clsx('flex flex-1 flex-col items-center gap-0.5 pt-2 pb-1.5 text-[11px]', (active ?? isActive) ? 'text-ink' : 'text-muted')}
+    >
+      <span className="relative">{icon}<Badge n={badge} /></span>
+      {label}
+    </NavLink>
+  )
+
+  return (
+    <div className="min-h-dvh md:flex">
+      {/* Menu lateral (computador) */}
+      <aside className="sticky top-0 hidden h-dvh w-64 shrink-0 flex-col border-r border-line bg-surface px-3 py-5 md:flex">
+        <div className="mb-6 px-3"><Logo className="h-9" /></div>
+        <NavLink to="/solicitar" className="mb-4 inline-flex h-11 items-center justify-center gap-2 rounded-xl bg-accent font-medium text-accent-ink">
+          <Plus className="size-5" /> {isAdmin ? 'Novo evento' : 'Solicitar data'}
+        </NavLink>
+        <nav className="flex flex-col gap-0.5">
+          {items.map((i) => (
+            <NavLink key={i.to} to={i.to} end={i.to === '/'}
+              className={({ isActive }) => clsx('flex h-10 items-center gap-3 rounded-xl px-3 text-sm', isActive ? 'bg-surface-2 font-medium' : 'text-muted hover:bg-surface-2 hover:text-ink')}>
+              <span className="relative">{i.icon}<Badge n={i.badge} /></span>
+              {i.label}
+            </NavLink>
+          ))}
+        </nav>
+      </aside>
+
+      <main className={clsx('min-w-0 flex-1 md:pb-10', hideNav ? 'pb-6' : 'pb-24')}>
+        <Outlet />
+      </main>
+
+      {/* Barra inferior (celular) */}
+      <nav className={clsx('pb-safe fixed inset-x-0 bottom-0 z-40 border-t border-line bg-surface/95 backdrop-blur md:hidden', hideNav && 'hidden')}>
+        <div className="flex items-end">
+          {tab('/', 'Agenda', <CalendarDays className="size-6" />)}
+          {tab('/minhas', 'Minhas', <ClipboardList className="size-6" />)}
+          <NavLink to="/solicitar" className="flex flex-1 flex-col items-center pb-1.5" aria-label="Solicitar">
+            <span className="-mt-5 flex size-14 items-center justify-center rounded-2xl bg-accent text-accent-ink shadow-lg ring-4 ring-bg">
+              <Plus className="size-7" />
+            </span>
+            <span className="mt-0.5 text-[11px] text-muted">{isAdmin ? 'Novo' : 'Solicitar'}</span>
+          </NavLink>
+          {fourth ? tab(fourth.to, fourth.label, <span className="[&>svg]:size-6">{fourth.icon}</span>, fourth.badge) : <span className="flex-1" />}
+          {tab('/mais', 'Mais', <Menu className="size-6" />, moreBadge, moreActive)}
+        </div>
+      </nav>
+    </div>
+  )
+}
+
+/** Cabeçalho das páginas */
+export function PageHeader({ title, subtitle, back, actions, wide }: { title: ReactNode; subtitle?: ReactNode; back?: ReactNode; actions?: ReactNode; wide?: boolean }) {
+  return (
+    <header className="pt-safe sticky top-0 z-30 border-b border-line bg-bg/90 backdrop-blur">
+      <div className={clsx('mx-auto flex min-h-14 items-center gap-2 px-4 py-2', wide ? 'max-w-6xl' : 'max-w-3xl')}>
+        {back}
+        <div className="min-w-0 flex-1">
+          <h1 className="truncate text-lg font-semibold leading-tight">{title}</h1>
+          {subtitle && <p className="truncate text-xs text-muted">{subtitle}</p>}
+        </div>
+        {actions}
+      </div>
+    </header>
+  )
+}
+
+export function Page({ children, className, wide }: { children: ReactNode; className?: string; wide?: boolean }) {
+  return <div className={clsx('mx-auto px-4 pt-4', wide ? 'max-w-6xl' : 'max-w-3xl', className)}>{children}</div>
+}
