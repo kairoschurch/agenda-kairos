@@ -1,7 +1,7 @@
 import clsx from 'clsx'
 import { ChevronLeft, ChevronRight } from 'lucide-react'
 import { useState } from 'react'
-import { addDays, addMonthsKey, firstOfMonth, monthLabel, parseKey, todayKey, weekday, WEEKDAYS_SHORT, type DateKey } from '../lib/dates'
+import { addDays, addMonthsKey, firstOfMonth, monthLabel, parseKey, todayKey, weekday, WEEKDAYS_ABBR, type DateKey } from '../lib/dates'
 
 /** Calendário pequeno para escolher várias datas avulsas */
 export function MiniCalendar({ value, onChange, min, max }: { value: DateKey[]; onChange: (v: DateKey[]) => void; min?: DateKey; max?: DateKey }) {
@@ -17,7 +17,7 @@ export function MiniCalendar({ value, onChange, min, max }: { value: DateKey[]; 
         <button type="button" onClick={() => setMonth(addMonthsKey(month, 1))} className="flex size-11 items-center justify-center rounded-full hover:bg-surface-2" aria-label="Próximo mês"><ChevronRight className="size-5" /></button>
       </div>
       <div className="grid grid-cols-7 text-center text-xs text-muted">
-        {WEEKDAYS_SHORT.map((d, i) => <div key={i} className="py-1">{d}</div>)}
+        {WEEKDAYS_ABBR.map((d, i) => <div key={i} className="py-1">{d}</div>)}
       </div>
       <div className="grid grid-cols-7 gap-1">
         {Array.from({ length: 42 }, (_, i) => addDays(start, i)).map((k) => {

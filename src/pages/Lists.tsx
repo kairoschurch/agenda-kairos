@@ -1,6 +1,6 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import clsx from 'clsx'
-import { CalendarClock, Check, ChevronRight, Handshake, Inbox, Repeat, Users, X } from 'lucide-react'
+import { CalendarClock, Check, ChevronRight, Handshake, Inbox, Repeat, RotateCcw, Users, X } from 'lucide-react'
 import { useMemo, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { MinistryTag, spaceNames, spacesLabel, StatusBadge, SupportBadge, useWhatsApp, waForEvents } from '../components/domain'
@@ -60,6 +60,36 @@ function GroupCard({ g, refs, right, children }: { g: Group; refs: ReturnType<ty
   )
 }
 
+/** Linha de situação de um pedido: desde quando, com quem está, apoios */
+function RequestStatus({ g, refs }: { g: Group; refs: ReturnType<typeof useRefs> }) {
+  const first = g.events[0]
+  const change = g.events.some((e) => e.event_changes.some((c) => c.status === 'pendente'))
+  const supports = first.event_supports
+  return (
+    <div className="mt-2 space-y-1 text-[13px]">
+      {first.status === 'pendente' && <p className="text-warn">Enviado em {fmt(first.created_at, "dd/MM 'às' HH:mm")} · aguardando um admin</p>}
+      {first.status === 'aprovado' && first.decided_at && <p className="text-ok">Aprovado em {fmt(first.decided_at, 'dd/MM')}</p>}
+      {first.status === 'recusado' && <p className="text-danger">Recusado{first.decision_reason ? `: ${first.decision_reason}` : ''}</p>}
+      {first.status === 'cancelado' && first.cancel_reason && <p className="text-muted">Motivo do cancelamento: {first.cancel_reason}</p>}
+      {change && <p className="text-warn">Alteração aguardando aprovação</p>}
+      {first.status === 'aprovado' && supports.length > 0 && (
+        <p className="text-muted">
+          Apoio:{' '}
+          {supports.map((s, i) => {
+            const st = refs.supportType.get(s.support_type_id)
+            const label = s.status === 'confirmado' ? 'confirmado' : s.status === 'indisponivel' ? 'indisponível' : 'aguardando'
+            return (
+              <span key={s.id} className={s.status === 'confirmado' ? 'text-ok' : s.status === 'indisponivel' ? 'text-danger' : ''}>
+                {i > 0 && ' · '}{st?.name} {label}
+              </span>
+            )
+          })}
+        </p>
+      )}
+    </div>
+  )
+}
+
 // ===========================================================================
 // Minhas solicitações
 // ===========================================================================
@@ -87,7 +117,7 @@ export function MyRequests() {
 
   return (
     <>
-      <PageHeader title={isAdmin && !ministryIds.length ? 'Criados por mim' : 'Minhas solicitações'} subtitle={ministryIds.map((id) => refs.ministry.get(id)?.name).filter(Boolean).join(', ')} />
+      <PageHeader title={isAdmin && !ministryIds.length ? 'Criados por mim' : 'Meus pedidos'} subtitle={ministryIds.map((id) => refs.ministry.get(id)?.name).filter(Boolean).join(', ')} />
       <Page>
         <Tabs value={tab} onChange={setTab} items={[
           { value: 'pendente', label: 'Pendentes', count: count('pendente') },
@@ -103,8 +133,12 @@ export function MyRequests() {
           <div className="space-y-3">
             {groups.map((g) => (
               <GroupCard key={g.key} g={g} refs={refs} right={<StatusBadge status={g.events[0].status} />}>
-                {g.events[0].decision_reason && tab === 'recusado' && <p className="mt-2 text-sm text-danger">Motivo: {g.events[0].decision_reason}</p>}
-                {g.events.some((e) => e.event_changes.some((c) => c.status === 'pendente')) && <p className="mt-2 text-xs text-warn">Alteração aguardando aprovação</p>}
+                <RequestStatus g={g} refs={refs} />
+                {(tab === 'recusado' || tab === 'cancelado') && (
+                  <Link to={`/solicitar?copiar=${g.events[0].id}`} className="mt-3 inline-flex h-11 items-center gap-2 rounded-xl border border-line px-3 text-sm font-medium hover:bg-surface-2">
+                    <RotateCcw className="size-4" />Pedir de novo
+                  </Link>
+                )}
               </GroupCard>
             ))}
           </div>

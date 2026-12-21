@@ -3,11 +3,12 @@
 export type WaKind =
   | 'nova' | 'aprovada' | 'recusada' | 'cancelada' | 'editada'
   | 'alteracao' | 'alteracao_aprovada' | 'alteracao_recusada'
-  | 'apoio_confirmado' | 'apoio_indisponivel' | 'criada'
+  | 'apoio_confirmado' | 'apoio_indisponivel' | 'criada' | 'lembrete'
 
 const HEADERS: Record<WaKind, string> = {
   nova: '📅 *Nova solicitação*',
   criada: '📅 *Novo evento na agenda*',
+  lembrete: '📌 *Evento na agenda*',
   aprovada: '✅ *Solicitação aprovada*',
   recusada: '❌ *Solicitação recusada*',
   cancelada: '🚫 *Evento cancelado*',

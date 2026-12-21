@@ -19,7 +19,33 @@ const FIELD: Record<string, string> = {
   max_horizon_months: 'Horizonte (meses)', espaços: 'Espaços', apoios: 'Apoios', 'ministérios': 'Ministérios', category: 'Tipo',
   conflict_override: 'Conflito liberado', lead_override: 'Antecedência liberada', email: 'E-mail', date: 'Data', name_pt: 'Nome', name_he: 'Nome (hebraico)',
 }
-const HIDDEN = new Set(['id', 'decided_by', 'decided_at', 'cancelled_by', 'cancelled_at', 'responded_by', 'responded_at', 'created_by', 'created_at', 'updated_at', 'series_id', 'requested_ministry_ids', 'avatar_url', 'onboarded', 'status_reason', 'event_id', 'person_id', 'support_type_id', 'ministry_id'])
+const HIDDEN = new Set(['id', 'decided_by', 'decided_at', 'cancelled_by', 'cancelled_at', 'responded_by', 'responded_at', 'created_by', 'created_at', 'updated_at', 'series_id', 'requested_ministry_ids', 'avatar_url', 'onboarded', 'status_reason', 'event_id', 'person_id', 'support_type_id', 'ministry_id', 'space_ids', 'requested_by', 'requested_at', 'is_fixed', 'ics_token'])
+FIELD.kind = 'Tipo'; FIELD.church = 'Igreja'; FIELD.notes = 'Observação'
+
+const ENTITY_LABEL: Record<string, string> = {
+  evento: 'Evento', 'alteração': 'Pedido de alteração', apoio: 'Apoio', 'usuário': 'Usuário', escala: 'Escala',
+  'pregador/convidado': 'Pregador ou convidado', 'data do calendário': 'Data do calendário', 'configuração': 'Configuração',
+}
+
+// Entradas iguais feitas juntas (ex.: aprovar uma série de 10 datas) viram uma linha só
+type Group = { key: string; first: AuditEntry; rows: AuditEntry[]; label: string; dates: string[] }
+const DATE_PART = / · (\d{2}\/\d{2})\/\d{4} \d{2}:\d{2}/
+
+function groupRows(rows: AuditEntry[]): Group[] {
+  const out: Group[] = []
+  for (const r of rows) {
+    const m = r.summary?.match(DATE_PART)
+    const label = m ? r.summary!.replace(DATE_PART, '') : (r.summary ?? '')
+    const key = [r.actor_name, r.action, r.entity, label, r.reason ?? ''].join('|')
+    const last = out[out.length - 1]
+    if (m && last && last.key === key && Math.abs(+new Date(last.first.at) - +new Date(r.at)) < 120_000) {
+      last.rows.push(r); last.dates.push(m[1])
+    } else {
+      out.push({ key, first: r, rows: [r], label, dates: m ? [m[1]] : [] })
+    }
+  }
+  return out
+}
 
 function show(v: unknown): string {
   if (v === null || v === undefined || v === '') return '—'
@@ -31,7 +57,12 @@ function show(v: unknown): string {
 
 function Details({ d }: { d: AuditEntry['details'] }) {
   if (!d || typeof d !== 'object' || Array.isArray(d)) return null
-  const entries = Object.entries(d as Record<string, unknown>).filter(([k]) => !HIDDEN.has(k))
+  const entries = Object.entries(d as Record<string, unknown>).filter(([k, v]) => {
+    if (HIDDEN.has(k)) return false
+    const isDiff = v && typeof v === 'object' && !Array.isArray(v) && 'para' in (v as object)
+    // Em cadastros novos, campos vazios ou "não" só poluem a leitura
+    return isDiff || (v !== false && v !== null && v !== '' && !(Array.isArray(v) && v.length === 0))
+  })
   if (!entries.length) return null
   return (
     <ul className="mt-2 space-y-1 rounded-xl bg-surface-2 p-3 text-xs">
@@ -69,6 +100,7 @@ export function History() {
     getNextPageParam: (last, all) => (last.length === PAGE ? all.length * PAGE : undefined),
   })
   const rows = q.data?.pages.flat() ?? []
+  const groups = groupRows(rows)
 
   return (
     <>
@@ -85,18 +117,23 @@ export function History() {
           <Empty icon={<HistoryIcon className="size-10" />} title="Nada registrado ainda" />
         ) : (
           <Card className="divide-y divide-line">
-            {rows.map((r) => (
-              <button key={r.id} type="button" onClick={() => setOpen(open === r.id ? null : r.id)} className="block w-full p-3 text-left">
-                <div className="flex items-start justify-between gap-2">
-                  <p className="text-sm"><b>{r.actor_name ?? 'Sistema'}</b> {r.action} <span className="text-muted">({r.entity})</span></p>
-                  <ChevronDown className={`size-4 shrink-0 text-muted transition ${open === r.id ? 'rotate-180' : ''}`} />
-                </div>
-                {r.summary && <p className="mt-0.5 text-[13px]">{r.summary}</p>}
-                {r.reason && <p className="mt-0.5 text-[13px] text-danger">Motivo: {r.reason}</p>}
-                <p className="mt-0.5 text-xs text-muted">{fmt(r.at, "dd/MM/yyyy 'às' HH:mm:ss")}</p>
-                {open === r.id && <Details d={r.details} />}
-              </button>
-            ))}
+            {groups.map(({ first: r, rows: gr, label, dates }) => {
+              const many = gr.length > 1
+              const isOpen = open === r.id
+              return (
+                <button key={r.id} type="button" aria-expanded={isOpen} onClick={() => setOpen(isOpen ? null : r.id)} className="block w-full px-3 py-3 text-left hover:bg-surface-2/60">
+                  <div className="flex items-start justify-between gap-2">
+                    <p className="text-sm"><b>{r.action === 'cadastrou-se' ? 'Novo usuário' : (r.actor_name ?? 'Sistema')}</b> {r.action}{many && <> <b>{gr.length} datas</b></>}</p>
+                    <ChevronDown className={`mt-0.5 size-4 shrink-0 text-muted transition ${isOpen ? 'rotate-180' : ''}`} />
+                  </div>
+                  {r.summary && <p className="mt-0.5 text-[13px]">{many ? label : r.summary}</p>}
+                  {r.reason && <p className="mt-0.5 text-[13px] text-danger">Motivo: {r.reason}</p>}
+                  <p className="mt-0.5 text-xs text-muted">{ENTITY_LABEL[r.entity] ?? r.entity} · {fmt(r.at, "dd/MM/yyyy 'às' HH:mm")}</p>
+                  {isOpen && many && <p className="mt-2 text-xs"><span className="text-muted">Datas: </span>{[...dates].sort((a, b) => a.slice(3).localeCompare(b.slice(3)) || a.localeCompare(b)).join(', ')}</p>}
+                  {isOpen && <Details d={r.details} />}
+                </button>
+              )
+            })}
           </Card>
         )}
         {q.hasNextPage && <Button variant="secondary" block className="mt-3" loading={q.isFetchingNextPage} onClick={() => q.fetchNextPage()}>Carregar mais</Button>}

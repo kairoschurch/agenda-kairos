@@ -9,11 +9,11 @@ import { WhatsAppSheet } from '../components/domain'
 import { Page, PageHeader } from '../components/Layout'
 import { MiniCalendar } from '../components/MiniCalendar'
 import { Button, Card, Chip, ConfirmSheet, ErrorBox, Field, Input, Select, Textarea, useToast } from '../components/ui'
-import { rpc, useRefs } from '../lib/api'
+import { rpc, useEvent, useRefs, useSeries } from '../lib/api'
 import { useAuth } from '../lib/auth'
 import {
-  addDays, addMonthsExact, cap, fmtDay, fmtKey, fmtRange, fmtShort, makeIso, todayKey, WEEKDAYS, WEEKDAYS_SHORT,
-  type DateKey,
+  addDays, addMonthsExact, cap, dateKeyOf, diffDays, fmtDay, fmtKey, fmtRange, fmtShort, makeIso, timeOf, todayKey,
+  WEEKDAYS, WEEKDAYS_SHORT, type DateKey,
 } from '../lib/dates'
 import {
   defaultRecurrence, describeDates, describeRule, generateDates, RECURRENCE_LABELS, toRRule,
@@ -22,7 +22,7 @@ import {
 import { conflictsFromError, errorMessage, type ConflictInfo } from '../lib/supabase'
 import { buildMessage } from '../lib/whatsapp'
 
-function Block({ id, title, children, hint, error }: { id?: string; title: string; children: ReactNode; hint?: ReactNode; error?: ReactNode }) {
+export function Block({ id, title, children, hint, error }: { id?: string; title: string; children: ReactNode; hint?: ReactNode; error?: ReactNode }) {
   return (
     <Card className={clsx('mb-4 scroll-mt-20 p-4', error && 'border-danger/50')}>
       <h2 id={id} className="mb-3 scroll-mt-24 font-semibold">{title}</h2>
@@ -94,9 +94,15 @@ export function NewRequest() {
   const requestedTooSoon = !!requested && requested >= today && requested < firstAllowed
   const initialDate = requested && requested >= firstAllowed ? requested : firstAllowed
 
-  // Rascunho: restaura sozinho quando a pessoa não veio de uma data específica
+  // "Pedir de novo": copia os dados de um evento existente
+  const copyId = params.get('copiar') ?? undefined
+  const copySrc = useEvent(copyId)
+  const copySeries = useSeries(copySrc.data?.series_id)
+  const [copiedFrom, setCopiedFrom] = useState<string | null>(null)
+
+  // Rascunho: restaura sozinho quando a pessoa não veio de uma data específica nem de "Pedir de novo"
   const [savedDraft] = useState(loadDraft)
-  const [restored, setRestored] = useState(() => !!savedDraft && !requested)
+  const [restored, setRestored] = useState(() => !!savedDraft && !requested && !copyId)
   const d0 = restored ? savedDraft : null
 
   const [ministryId, setMinistryId] = useState(d0?.ministryId ?? '')
@@ -132,6 +138,28 @@ export function NewRequest() {
       setMinistryId((myMinistries.find((m) => !m.is_general) ?? myMinistries[0]).id)
     }
   }, [myMinistries, ministryId])
+
+  useEffect(() => {
+    const ev = copySrc.data
+    if (!ev || copiedFrom || (ev.series_id && copySeries.isLoading)) return
+    if (myMinistries.some((m) => m.id === ev.ministry_id)) setMinistryId(ev.ministry_id)
+    setTitle(ev.title)
+    setDescription(ev.description ?? '')
+    setResponsible(ev.responsible ?? '')
+    setAttendance(ev.expected_attendance?.toString() ?? '')
+    setStartTime(timeOf(ev.starts_at))
+    setEndTime(timeOf(ev.ends_at))
+    setExtraDays(Math.max(0, diffDays(dateKeyOf(new Date(new Date(ev.ends_at).getTime() - 1).toISOString()), dateKeyOf(ev.starts_at))))
+    setSpaceIds(ev.event_spaces.map((s) => s.space_id))
+    setLocation(ev.location_text ?? '')
+    setSupportIds(ev.event_supports.map((s) => s.support_type_id))
+    const r = copySeries.data?.series?.recurrence as Partial<Recurrence> | null | undefined
+    const base = defaultRecurrence(firstAllowed)
+    setRec(r && typeof r === 'object' && r.type
+      ? { ...base, ...r, start: firstAllowed, dates: [], endMode: r.endMode === 'count' ? 'count' : 'year_end', until: undefined }
+      : base)
+    setCopiedFrom(ev.title)
+  }, [copySrc.data, copySeries.data, copySeries.isLoading, copiedFrom, myMinistries, firstAllowed])
 
   const dirty = !!(title.trim() || description.trim() || responsible.trim() || attendance || spaceIds.length || supportIds.length
     || location.trim() || excluded.length || rec.type !== 'none')
@@ -275,7 +303,7 @@ export function NewRequest() {
           expected_attendance: attendance,
           space_ids: spaceIds,
           location_text: location,
-          support_type_ids: supportIds,
+          support_type_ids: supportIds.filter((id) => refs.supportType.get(id)?.ministry_id !== ministryId),
           override: isAdmin && override,
           category: isAdmin ? category : 'evento',
           time_tbd: isAdmin && timeTbd,
@@ -359,6 +387,12 @@ export function NewRequest() {
           <ErrorBox error={new Error('Você ainda não está vinculado a nenhum ministério. Fale com um admin.')} />
         )}
 
+        {copiedFrom && (
+          <div className="mb-4 flex items-start gap-2 rounded-2xl bg-surface-2 px-4 py-3 text-sm">
+            <Info className="mt-0.5 size-4 shrink-0 text-muted" />
+            <span>Copiado de <b>"{copiedFrom}"</b>, com horário, espaços e apoios. Confira as datas antes de enviar.</span>
+          </div>
+        )}
         {restored && savedDraft && (
           <div className="mb-4 flex flex-wrap items-center gap-x-3 gap-y-1 rounded-2xl bg-surface-2 px-4 py-3 text-sm">
             <Info className="size-4 shrink-0 text-muted" />
@@ -423,7 +457,7 @@ export function NewRequest() {
               <p className="mt-2 text-sm text-muted">Toque nas datas para marcar ou desmarcar.</p>
             </div>
           ) : (
-            <Field label={rec.type === 'none' ? 'Data' : 'A partir de'} className="mb-4">
+            <Field label={rec.type === 'none' ? 'Data' : 'A partir de'} className="mb-4" hint={rec.start ? cap(fmtKey(rec.start, "EEEE, d 'de' MMMM")) : undefined}>
               <Input type="date" value={rec.start} min={firstAllowed} max={horizon} onChange={(e) => setStart(e.target.value)} />
             </Field>
           )}
@@ -485,13 +519,12 @@ export function NewRequest() {
           <div className="grid grid-cols-2 gap-2">
             <Field label="Começa às">
               <Select value={startTime} onChange={(e) => setStartTime(e.target.value)}>
-                {TIME_PRESETS.map((t) => <option key={t}>{t}</option>)}
+                {[...new Set([startTime, ...TIME_PRESETS])].sort().map((t) => <option key={t}>{t}</option>)}
               </Select>
             </Field>
             <Field label="Termina às">
               <Select value={endTime} onChange={(e) => setEndTime(e.target.value)}>
-                {TIME_PRESETS.map((t) => <option key={t}>{t}</option>)}
-                <option value="23:59">23:59</option>
+                {[...new Set([endTime, ...TIME_PRESETS, '23:59'])].sort().map((t) => <option key={t}>{t}</option>)}
               </Select>
             </Field>
           </div>
@@ -533,7 +566,7 @@ export function NewRequest() {
 
         <Block title="Apoio de outros ministérios" hint="O ministério responsável confirma depois que o evento for aprovado.">
           <div className="flex flex-wrap gap-2">
-            {(refs.data?.supportTypes ?? []).filter((s) => s.active).map((s) => {
+            {(refs.data?.supportTypes ?? []).filter((s) => s.active && s.ministry_id !== ministryId).map((s) => {
               const owner = refs.ministry.get(s.ministry_id)?.name
               return (
                 <Chip key={s.id} active={supportIds.includes(s.id)} onClick={() => setSupportIds((x) => (x.includes(s.id) ? x.filter((i) => i !== s.id) : [...x, s.id]))}>

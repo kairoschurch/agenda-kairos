@@ -4,8 +4,8 @@ import { useEffect, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { markLabel } from '../components/domain'
 import { Page, PageHeader } from '../components/Layout'
-import { Button, Card, Empty, ErrorBox, Field, Input, PageLoading, Section, Select, Sheet, useToast } from '../components/ui'
-import { fmtKey, MONTHS, todayKey } from '../lib/dates'
+import { Button, Card, ConfirmSheet, Empty, ErrorBox, Field, Input, PageLoading, Section, Select, Sheet, useToast } from '../components/ui'
+import { cap, MONTHS, todayKey, WEEKDAYS_ABBR } from '../lib/dates'
 import { rpc } from '../lib/api'
 import { errorMessage, supabase, type CalendarMark } from '../lib/supabase'
 
@@ -16,6 +16,7 @@ export function Marks() {
   const [year, setYear] = useState(Math.max(2027, Number(todayKey().slice(0, 4))))
   const [editing, setEditing] = useState<Partial<CalendarMark> | null>(null)
   const [generating, setGenerating] = useState(false)
+  const [askReplace, setAskReplace] = useState(false)
   const q = useQuery({
     queryKey: ['marks-year', year],
     queryFn: async () => {
@@ -32,7 +33,7 @@ export function Marks() {
   }
 
   const generate = async () => {
-    if (list.length && !confirm(`Substituir as ${list.length} datas de ${year} pelas do calendário padrão?`)) return
+    setAskReplace(false)
     setGenerating(true)
     try {
       const { generateMarks } = await import('../lib/feasts')
@@ -59,7 +60,7 @@ export function Marks() {
             <button onClick={() => setYear(year + 1)} className="flex size-11 items-center justify-center rounded-full hover:bg-surface-2" aria-label="Próximo ano"><ChevronRight className="size-5" /></button>
           </div>
           <div className="flex gap-2">
-            <Button size="sm" variant="secondary" loading={generating} onClick={generate}><Wand2 className="size-4" />{list.length ? 'Regerar' : 'Gerar datas'}</Button>
+            <Button size="sm" variant="secondary" loading={generating} onClick={() => (list.length ? setAskReplace(true) : generate())}><Wand2 className="size-4" />{list.length ? 'Regerar' : 'Gerar datas'}</Button>
             <Button size="sm" onClick={() => setEditing({ date: `${year}-01-01`, category: 'festa_senhor' })}><Plus className="size-4" />Nova</Button>
           </div>
         </div>
@@ -67,12 +68,14 @@ export function Marks() {
           <Empty title={`Nenhuma data em ${year}`}>Use "Gerar datas" para preencher pelo calendário judaico padrão.</Empty>
         ) : (
           [...byMonth.entries()].map(([mm, items]) => (
-            <Section key={mm} title={MONTHS[mm - 1]}>
+            <Section key={mm} title={cap(MONTHS[mm - 1])}>
               <Card className="divide-y divide-line">
                 {items.map((m) => (
                   <button key={m.id} type="button" onClick={() => setEditing(m)} className="flex w-full items-start gap-3 p-3 text-left">
-                    <span className="w-16 shrink-0 text-sm capitalize text-muted">{fmtKey(m.date, 'EEE dd')}</span>
-                    <span className={`mt-1.5 size-2 shrink-0 rounded-full ${m.category === 'festa_senhor' ? 'bg-festa' : 'bg-muted/50'}`} />
+                    <span className="w-9 shrink-0 text-center leading-tight">
+                      <span className={`block text-base font-semibold tabular-nums ${m.category === 'festa_senhor' ? 'text-festa' : ''}`}>{m.date.slice(8, 10)}</span>
+                      <span className="block text-xs text-muted">{WEEKDAYS_ABBR[new Date(m.date + 'T12:00:00').getDay()]}</span>
+                    </span>
                     <span className="text-sm"><span className={m.category === 'festa_senhor' ? 'font-medium' : ''}>{markLabel(m)}</span>{m.note && <span className="text-muted"> · {m.note}</span>}</span>
                   </button>
                 ))}
@@ -81,7 +84,11 @@ export function Marks() {
           ))
         )}
       </Page>
-      <MarkSheet value={editing} onClose={() => setEditing(null)} />
+      <ConfirmSheet open={askReplace} onClose={() => setAskReplace(false)} title={`Regerar as datas de ${year}?`}
+          confirmLabel="Substituir datas" variant="danger" onConfirm={generate}>
+          As {list.length} datas de {year} serão trocadas pelas do calendário padrão. Ajustes feitos à mão neste ano serão perdidos.
+        </ConfirmSheet>
+        <MarkSheet value={editing} onClose={() => setEditing(null)} />
     </>
   )
 }
@@ -90,7 +97,8 @@ function MarkSheet({ value, onClose }: { value: Partial<CalendarMark> | null; on
   const toast = useToast()
   const qc = useQueryClient()
   const [f, setF] = useState<Partial<CalendarMark>>({})
-  useEffect(() => setF(value ?? {}), [value])
+  const [askDel, setAskDel] = useState(false)
+  useEffect(() => { setF(value ?? {}); setAskDel(false) }, [value])
   if (!value) return null
   const save = async () => {
     const payload = { date: f.date!, category: f.category ?? 'festa_senhor', name_pt: f.name_pt?.trim() || null, name_he: f.name_he?.trim() || null, note: f.note?.trim() || null }
@@ -101,7 +109,6 @@ function MarkSheet({ value, onClose }: { value: Partial<CalendarMark> | null; on
     onClose()
   }
   const remove = async () => {
-    if (!confirm('Excluir esta data?')) return
     const { error } = await supabase.from('calendar_marks').delete().eq('id', value.id!)
     if (error) return toast(errorMessage(error), 'error')
     toast('Excluída')
@@ -110,7 +117,14 @@ function MarkSheet({ value, onClose }: { value: Partial<CalendarMark> | null; on
   }
   return (
     <Sheet open onClose={onClose} title={value.id ? 'Editar data' : 'Nova data'}
-      footer={<div className="flex gap-2">{value.id && <Button variant="secondary" onClick={remove} aria-label="Excluir"><Trash2 className="size-4" /></Button>}<Button block size="lg" disabled={!f.date || !(f.name_pt?.trim() || f.name_he?.trim())} onClick={save}>Salvar</Button></div>}>
+      footer={askDel ? (
+        <div>
+          <p className="mb-2 text-sm font-medium">Excluir esta data do calendário?</p>
+          <div className="flex gap-2"><Button variant="secondary" block onClick={() => setAskDel(false)}>Voltar</Button><Button variant="danger" block onClick={remove}>Excluir</Button></div>
+        </div>
+      ) : (
+        <div className="flex gap-2">{value.id && <Button variant="danger-outline" size="lg" onClick={() => setAskDel(true)} aria-label="Excluir data"><Trash2 className="size-4" /></Button>}<Button block size="lg" disabled={!f.date || !(f.name_pt?.trim() || f.name_he?.trim())} onClick={save}>Salvar</Button></div>
+      )}>
       <div className="space-y-3 pb-2">
         <Field label="Data"><Input type="date" value={f.date ?? ''} onChange={(e) => setF({ ...f, date: e.target.value })} /></Field>
         <Field label="Tipo">

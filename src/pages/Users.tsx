@@ -52,7 +52,7 @@ export function Users() {
         <Tabs value={tab} onChange={setTab} items={[
           { value: 'pendente', label: 'Aguardando', count: pendingCount },
           { value: 'ativo', label: 'Ativos' },
-          { value: 'outros', label: 'Recusados / inativos' },
+          { value: 'outros', label: 'Inativos' },
         ]} />
         {q.isLoading ? <PageLoading /> : q.error ? <ErrorBox error={q.error} /> : list.length === 0 ? (
           <Empty icon={<UserRound className="size-10" />} title="Ninguém aqui" />

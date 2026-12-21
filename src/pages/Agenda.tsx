@@ -1,6 +1,6 @@
 import clsx from 'clsx'
 import { CalendarPlus, ChevronLeft, ChevronRight, Info, SlidersHorizontal, WifiOff } from 'lucide-react'
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { useNavigate, useSearchParams } from 'react-router-dom'
 import { EventCard, MarkChip, markLabel } from '../components/domain'
 import { Page, PageHeader } from '../components/Layout'
@@ -8,8 +8,8 @@ import { Button, Chip, Sheet, Spinner } from '../components/ui'
 import { useEvents, useMarks, useRefs } from '../lib/api'
 import { useAuth } from '../lib/auth'
 import {
-  addDays, addMonthsKey, dateKeyOf, firstOfMonth, fmtDay, lastOfMonth, monthLabel, parseKey,
-  todayKey, weekday, WEEKDAYS_SHORT, type DateKey,
+  addDays, addMonthsKey, dateKeyOf, daysInMonth, firstOfMonth, fmtDay, lastOfMonth, monthLabel, parseKey,
+  timeOf, todayKey, weekday, WEEKDAYS_ABBR, type DateKey,
 } from '../lib/dates'
 import type { AgendaEvent, CalendarMark } from '../lib/supabase'
 
@@ -52,7 +52,11 @@ export function Agenda() {
   useEffect(() => localStorage.setItem('filtros-agenda', JSON.stringify(filters)), [filters])
 
   const gridStart = addDays(month, -weekday(month))
-  const gridEnd = addDays(gridStart, 41)
+  // Só as semanas que o mês ocupa (4 a 6 linhas), para a lista aparecer mais cedo no celular
+  const weeks = Math.ceil((weekday(month) + daysInMonth(parseKey(month).y, parseKey(month).m)) / 7)
+  const cellCount = weeks * 7
+  const gridEnd = addDays(gridStart, cellCount - 1)
+  const touch = useRef<{ x: number; y: number } | null>(null)
   const events = useEvents(gridStart, gridEnd)
   const marks = useMarks(gridStart, gridEnd)
 
@@ -109,6 +113,13 @@ export function Agenda() {
   const minLead = refs.data?.settings.min_lead_days ?? 7
   const firstRequestable = isAdmin ? today : addDays(today, minLead)
   const headerBtn = 'flex size-11 items-center justify-center rounded-full hover:bg-surface-2'
+  const filterSummary = [
+    ...filters.ministries.map((id) => refs.ministry.get(id)?.name).filter(Boolean),
+    ...filters.spaces.map((id) => refs.space.get(id)?.name).filter(Boolean),
+    !filters.pending && 'sem pendentes',
+    !filters.festas && 'sem Festas do Senhor',
+    !filters.outras && 'sem Outras datas',
+  ].filter(Boolean).join(', ')
 
   return (
     <>
@@ -136,13 +147,31 @@ export function Agenda() {
             <Button size="sm" variant="secondary" onClick={() => { events.refetch(); marks.refetch() }}>Tentar de novo</Button>
           </div>
         )}
-        {/* Grade do mês */}
-        <div className="mb-5">
-          <div className="grid grid-cols-7 pb-1 text-center text-xs font-medium text-muted">
-            {WEEKDAYS_SHORT.map((d, i) => <div key={i}>{d}</div>)}
+        {filterSummary && (
+          <div className="mb-3 flex items-center gap-2 rounded-2xl bg-surface-2 py-1.5 pr-1.5 pl-3 text-sm lg:col-span-2">
+            <SlidersHorizontal className="size-4 shrink-0 text-muted" />
+            <span className="min-w-0 flex-1 truncate"><span className="text-muted">Filtrando: </span>{filterSummary}</span>
+            <Button size="sm" variant="ghost" onClick={() => setFilters(DEFAULT_FILTERS)}>Limpar</Button>
           </div>
-          <div className="grid grid-cols-7 gap-px overflow-hidden rounded-2xl border border-line bg-line">
-            {Array.from({ length: 42 }, (_, i) => addDays(gridStart, i)).map((k) => {
+        )}
+        {/* Grade do mês (deslize para trocar de mês) */}
+        <div className="mb-5">
+          <div className="grid grid-cols-7 pb-1 text-center text-xs font-medium text-muted" aria-hidden>
+            {WEEKDAYS_ABBR.map((d, i) => <div key={i}>{d}</div>)}
+          </div>
+          <div
+            className="grid touch-pan-y grid-cols-7 gap-px overflow-hidden rounded-2xl border border-line bg-line"
+            onTouchStart={(e) => { touch.current = { x: e.touches[0].clientX, y: e.touches[0].clientY } }}
+            onTouchEnd={(e) => {
+              const t = touch.current
+              touch.current = null
+              if (!t) return
+              const dx = e.changedTouches[0].clientX - t.x
+              const dy = e.changedTouches[0].clientY - t.y
+              if (Math.abs(dx) > 60 && Math.abs(dx) > Math.abs(dy) * 1.5) moveMonth(dx < 0 ? 1 : -1)
+            }}
+          >
+            {Array.from({ length: cellCount }, (_, i) => addDays(gridStart, i)).map((k) => {
               const inMonth = k.slice(0, 7) === month.slice(0, 7)
               const evs = byDay.get(k) ?? []
               const mks = marksByDay.get(k) ?? []
@@ -150,28 +179,35 @@ export function Agenda() {
               const outra = !festa && mks.length > 0
               const isSel = k === selected
               return (
-                <button
+                <div
                   key={k}
-                  onClick={() => select(k)}
                   className={clsx(
-                    'relative flex min-h-14 flex-col items-center gap-1 bg-surface px-0.5 pt-1.5 pb-1 text-left transition sm:min-h-16 lg:min-h-24 lg:items-stretch lg:px-1.5',
-                    !inMonth && 'bg-surface-2/60 text-muted',
+                    'relative flex min-h-14 flex-col items-center gap-1 px-0.5 pt-1.5 pb-1 sm:min-h-16 lg:min-h-24 lg:items-stretch lg:px-1.5',
+                    inMonth ? 'bg-surface' : 'bg-surface-2/60',
+                    !inMonth && 'text-muted',
                     isSel && 'ring-2 ring-inset ring-accent',
                   )}
-                  aria-label={`${fmtDay(k)}${evs.length ? `, ${evs.length} evento${evs.length > 1 ? 's' : ''}` : ''}${festa ? ', Festa do Senhor' : ''}`}
-                  aria-current={k === today ? 'date' : undefined}
-                  aria-pressed={isSel}
                 >
-                  {festa && <span className="absolute inset-x-1 top-0 h-[3px] rounded-b-full bg-festa" />}
-                  {outra && <span className="absolute inset-x-3 top-0 h-[2px] rounded-b-full bg-muted/40" />}
+                  {/* O dia inteiro é o alvo de toque; os eventos (no computador) ficam por cima */}
+                  <button
+                    type="button"
+                    onClick={() => select(k)}
+                    className="absolute inset-0 focus-visible:outline-dashed focus-visible:-outline-offset-4"
+                    aria-label={`${fmtDay(k)}${evs.length ? `, ${evs.length} evento${evs.length > 1 ? 's' : ''}` : ''}${festa ? ', Festa do Senhor' : outra ? ', outras datas' : ''}`}
+                    aria-current={k === today ? 'date' : undefined}
+                    aria-pressed={isSel}
+                  />
                   <span className={clsx(
-                    'flex size-7 items-center justify-center rounded-full text-[13px] lg:self-start',
+                    'pointer-events-none relative flex size-7 items-center justify-center rounded-full text-[13px] tabular-nums lg:self-start',
                     k === today && 'bg-accent font-semibold text-accent-ink',
+                    festa && (k === today ? 'ring-2 ring-festa ring-offset-1 ring-offset-surface' : 'font-semibold text-festa ring-2 ring-inset ring-festa/70'),
+                    // Marcações (anel) x eventos (pontinhos): Outras datas = anel tracejado discreto
+                    outra && (k === today ? 'outline-1 outline-offset-2 outline-dashed outline-muted' : 'outline-1 -outline-offset-1 outline-dashed outline-muted'),
                   )}>
                     {parseKey(k).d}
                   </span>
                   {/* Celular: pontinhos */}
-                  <span className="flex flex-wrap justify-center gap-[3px] lg:hidden">
+                  <span className="pointer-events-none relative flex flex-wrap justify-center gap-[3px] lg:hidden">
                     {evs.slice(0, 4).map((ev) => {
                       const color = refs.ministry.get(ev.ministry_id)?.color
                       return ev.status === 'pendente'
@@ -180,30 +216,35 @@ export function Agenda() {
                     })}
                     {evs.length > 4 && <span className="text-[10px] leading-[8px] font-semibold text-muted">+</span>}
                   </span>
-                  {/* Computador: títulos */}
-                  <span className="hidden w-full flex-col gap-0.5 lg:flex">
+                  {/* Computador: títulos clicáveis */}
+                  <span className="pointer-events-none relative hidden w-full flex-col gap-0.5 lg:flex">
                     {mks.slice(0, 1).map((m) => (
-                      <span key={m.id} className={clsx('truncate text-xs', m.category === 'festa_senhor' ? 'text-festa' : 'text-muted')}>{markLabel(m)}</span>
+                      <span key={m.id} className={clsx('truncate text-xs', m.category === 'festa_senhor' ? 'font-medium text-festa' : 'text-muted')}>{markLabel(m)}</span>
                     ))}
                     {evs.slice(0, 3).map((ev) => {
                       const color = refs.ministry.get(ev.ministry_id)?.color
                       return (
-                        <span key={ev.id} className={clsx('truncate rounded px-1 text-xs leading-5', ev.status === 'pendente' && 'border border-dashed')}
-                          style={ev.status === 'pendente' ? { borderColor: color } : { background: `${color}22` }}>
-                          <span className="font-medium">{ev.time_tbd ? '' : new Date(ev.starts_at).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit', timeZone: 'America/Sao_Paulo' })}</span> {ev.title}
-                        </span>
+                        <button key={ev.id} type="button" onClick={() => nav(`/evento/${ev.id}`)} title={`${ev.time_tbd ? '' : timeOf(ev.starts_at) + ' '}${ev.title}`}
+                          className={clsx('pointer-events-auto truncate rounded px-1 text-left text-xs leading-5 hover:brightness-95', ev.status === 'pendente' && 'border border-dashed')}
+                          style={ev.status === 'pendente' ? { borderColor: color } : { background: `color-mix(in srgb, ${color} 16%, transparent)` }}>
+                          {!ev.time_tbd && <span className="font-medium tabular-nums">{timeOf(ev.starts_at)} </span>}{ev.title}
+                        </button>
                       )
                     })}
                     {evs.length > 3 && <span className="text-xs text-muted">+{evs.length - 3}</span>}
                   </span>
-                </button>
+                </div>
               )
             })}
           </div>
           <div className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1 px-1 text-xs text-muted">
-            <span className="inline-flex items-center gap-1.5"><span className="h-[3px] w-4 rounded bg-festa" />Festa do Senhor</span>
-            <span className="inline-flex items-center gap-1.5"><span className="h-[2px] w-4 rounded bg-muted/40" />Outras datas</span>
+            <span className="inline-flex items-center gap-1.5"><span className="size-3.5 rounded-full ring-2 ring-inset ring-festa/70" />Festa do Senhor</span>
+            <span className="inline-flex items-center gap-1.5"><span className="size-3.5 rounded-full outline-1 -outline-offset-1 outline-dashed outline-muted" />Outras datas</span>
             <span className="inline-flex items-center gap-1.5"><span className="size-[7px] rounded-full border-[1.5px] border-muted" />Pendente</span>
+            <button type="button" onClick={() => setFilterOpen(true)} className="inline-flex min-h-8 items-center gap-1.5 underline underline-offset-2">
+              <span className="flex -space-x-0.5"><span className="size-[7px] rounded-full bg-[#8b5cf6]" /><span className="size-[7px] rounded-full bg-[#0ea5e9]" /><span className="size-[7px] rounded-full bg-[#f97316]" /></span>
+              Cor = ministério
+            </button>
           </div>
         </div>
 

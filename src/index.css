@@ -93,6 +93,22 @@ textarea {
   padding-top: env(safe-area-inset-top);
 }
 
+@layer base {
+  :focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
+  }
+  input:focus-visible,
+  select:focus-visible,
+  textarea:focus-visible {
+    outline: none; /* campos já têm borda e anel próprios */
+  }
+  .tabular-nums,
+  time {
+    font-variant-numeric: tabular-nums;
+  }
+}
+
 /* Em camada, para que classes utilitárias (ex.: text-white no login) possam trocar a cor */
 @layer components {
   .logo-img {

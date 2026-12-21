@@ -4,7 +4,7 @@ import {
 } from 'lucide-react'
 import type { ReactNode } from 'react'
 import { NavLink, Outlet, useLocation } from 'react-router-dom'
-import { usePendingCounts, useRefs } from '../lib/api'
+import { usePendingCounts, useRefs, useSupportCount } from '../lib/api'
 import { useAuth } from '../lib/auth'
 import { Logo } from './domain'
 
@@ -14,20 +14,27 @@ export function useNavItems() {
   const { isAdmin, ministryIds } = useAuth()
   const refs = useRefs()
   const counts = usePendingCounts(isAdmin)
-  const supportMember = (refs.data?.supportTypes ?? []).some((s) => ministryIds.includes(s.ministry_id))
+  const myTypes = (refs.data?.supportTypes ?? []).filter((s) => s.active && ministryIds.includes(s.ministry_id)).map((s) => s.id)
+  const supportMember = myTypes.length > 0
+  const supportCount = useSupportCount(myTypes)
   const approvals = (counts.data?.events ?? 0) + (counts.data?.changes ?? 0)
   const items: Item[] = [
     { to: '/', label: 'Agenda', icon: <CalendarDays className="size-5" />, show: true },
-    { to: '/minhas', label: 'Minhas', icon: <ClipboardList className="size-5" />, show: true },
+    { to: '/minhas', label: 'Meus pedidos', icon: <ClipboardList className="size-5" />, show: true },
     { to: '/aprovacoes', label: 'Aprovações', icon: <CheckSquare className="size-5" />, badge: approvals, show: isAdmin },
-    { to: '/apoios', label: 'Apoios', icon: <Handshake className="size-5" />, show: isAdmin || supportMember },
-    { to: '/escala', label: 'Pregadores', icon: <Mic2 className="size-5" />, show: isAdmin },
+    { to: '/apoios', label: 'Apoios', icon: <Handshake className="size-5" />, badge: supportCount.data, show: isAdmin || supportMember },
+    { to: '/escala', label: 'Escala', icon: <Mic2 className="size-5" />, show: isAdmin },
     { to: '/usuarios', label: 'Usuários', icon: <Users className="size-5" />, badge: counts.data?.users, show: isAdmin },
     { to: '/historico', label: 'Histórico', icon: <History className="size-5" />, show: isAdmin },
     { to: '/config', label: 'Configurações', icon: <Settings className="size-5" />, show: isAdmin },
     { to: '/perfil', label: 'Meu perfil', icon: <UserRound className="size-5" />, show: true },
   ]
-  return { items: items.filter((i) => i.show), isAdmin, supportMember, counts: counts.data }
+  const visible = items.filter((i) => i.show)
+  // 4ª posição da barra do celular: Aprovações (admin), Apoios (ministério de apoio) ou Perfil
+  const fourthTo = isAdmin ? '/aprovacoes' : supportMember ? '/apoios' : '/perfil'
+  const fourth = visible.find((i) => i.to === fourthTo) ?? null
+  const more = visible.filter((i) => !['/', '/minhas', fourthTo].includes(i.to))
+  return { items: visible, more, fourth, isAdmin, counts: counts.data }
 }
 
 function Badge({ n }: { n?: number }) {
@@ -40,13 +47,11 @@ function Badge({ n }: { n?: number }) {
 }
 
 export function Layout() {
-  const { items, isAdmin, supportMember, counts } = useNavItems()
+  const { items, more, fourth, isAdmin } = useNavItems()
   const loc = useLocation()
-  const fourth = isAdmin ? items.find((i) => i.to === '/aprovacoes') : supportMember ? items.find((i) => i.to === '/apoios') : null
   const hideNav = /^\/(solicitar|evento\/[^/]+\/editar)/.test(loc.pathname)
-  const moreBadge = isAdmin ? (counts?.users ?? 0) : 0
-  const moreActive = ['/escala', '/usuarios', '/historico', '/config', '/perfil', '/mais'].some((p) => loc.pathname.startsWith(p))
-    || (!isAdmin && loc.pathname.startsWith('/apoios') && !fourth)
+  const moreBadge = more.reduce((n, i) => n + (i.badge ?? 0), 0)
+  const moreActive = loc.pathname.startsWith('/mais') || more.some((i) => loc.pathname.startsWith(i.to))
 
   const tab = (to: string, label: string, icon: ReactNode, badge?: number, active?: boolean) => (
     <NavLink
@@ -86,14 +91,14 @@ export function Layout() {
       <nav className={clsx('pb-safe fixed inset-x-0 bottom-0 z-40 border-t border-line bg-surface/95 backdrop-blur md:hidden', hideNav && 'hidden')}>
         <div className="flex items-end">
           {tab('/', 'Agenda', <CalendarDays className="size-6" />)}
-          {tab('/minhas', 'Minhas', <ClipboardList className="size-6" />)}
+          {tab('/minhas', 'Pedidos', <ClipboardList className="size-6" />)}
           <NavLink to="/solicitar" className="flex flex-1 flex-col items-center pb-1.5" aria-label="Solicitar">
             <span className="-mt-5 flex size-14 items-center justify-center rounded-2xl bg-accent text-accent-ink shadow-lg ring-4 ring-bg">
               <Plus className="size-7" />
             </span>
             <span className="mt-0.5 text-xs font-medium text-muted">{isAdmin ? 'Novo' : 'Solicitar'}</span>
           </NavLink>
-          {fourth ? tab(fourth.to, fourth.label, <span className="[&>svg]:size-6">{fourth.icon}</span>, fourth.badge) : <span className="flex-1" />}
+          {fourth ? tab(fourth.to, fourth.to === '/perfil' ? 'Perfil' : fourth.label, <span className="[&>svg]:size-6">{fourth.icon}</span>, fourth.badge) : <span className="flex-1" />}
           {tab('/mais', 'Mais', <Menu className="size-6" />, moreBadge, moreActive)}
         </div>
       </nav>

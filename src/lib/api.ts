@@ -136,3 +136,23 @@ export async function rpc<T = unknown>(fn: string, args: Record<string, unknown>
   if (error) throw error
   return data
 }
+
+/** Pedidos de apoio aguardando resposta para os ministérios de apoio do usuário (selo da aba Apoios) */
+export function useSupportCount(typeIds: string[]) {
+  return useQuery({
+    queryKey: ['support-count', typeIds],
+    enabled: typeIds.length > 0,
+    refetchInterval: 60_000,
+    queryFn: async () => {
+      const { count, error } = await supabase
+        .from('event_supports')
+        .select('id, event:events!inner(id)', { count: 'exact', head: true })
+        .in('support_type_id', typeIds)
+        .eq('status', 'aguardando')
+        .eq('event.status', 'aprovado')
+        .gte('event.ends_at', new Date().toISOString())
+      if (error) throw error
+      return count ?? 0
+    },
+  })
+}

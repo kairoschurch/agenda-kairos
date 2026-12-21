@@ -3,7 +3,7 @@ import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { Logo } from '../components/domain'
 import { Page, PageHeader, useNavItems } from '../components/Layout'
-import { Button, Card, Chip, Field, Input, Section, useToast } from '../components/ui'
+import { Button, Card, Chip, ConfirmSheet, Field, Input, Section, useToast } from '../components/ui'
 import { rpc, useRefs } from '../lib/api'
 import { useAuth } from '../lib/auth'
 import { errorMessage } from '../lib/supabase'
@@ -39,13 +39,16 @@ export function Profile() {
   const [phone, setPhone] = useState(profile?.phone ?? '')
   const [busy, setBusy] = useState(false)
   const dirty = name !== (profile?.full_name ?? '') || phone !== (profile?.phone ?? '')
+  useEffect(() => {
+    if (window.location.hash === '#calendario') setTimeout(() => document.getElementById('calendario')?.scrollIntoView({ behavior: 'smooth' }), 100)
+  }, [])
   return (
     <>
       <PageHeader title="Meu perfil" />
       <Page>
         <Card className="mb-6 p-4">
           <p className="text-sm text-muted">{profile?.email}</p>
-          <p className="mt-1 text-sm">{ROLE[profile?.role ?? 'lider']} · {profile?.title}</p>
+          <p className="mt-1 text-sm">{profile?.role === 'lider' ? profile?.title : `${ROLE[profile?.role ?? 'lider']} · ${profile?.title}`}</p>
           <div className="mt-2 flex flex-wrap gap-1.5">
             {ministryIds.map((id) => {
               const m = refs.ministry.get(id)
@@ -70,8 +73,11 @@ export function Profile() {
           </div>
         </Card>
         <CalendarFeed />
-        <Section title="Aparência"><ThemePicker /></Section>
-        <Button variant="secondary" block onClick={signOut}><LogOut className="size-4" />Sair</Button>
+        {/* No celular, Aparência e Sair ficam em "Mais" */}
+        <div className="hidden md:block">
+          <Section title="Aparência"><ThemePicker /></Section>
+          <Button variant="secondary" onClick={signOut}><LogOut className="size-4" />Sair</Button>
+        </div>
       </Page>
     </>
   )
@@ -82,33 +88,39 @@ function CalendarFeed() {
   const { profile, refresh } = useAuth()
   const toast = useToast()
   const [busy, setBusy] = useState(false)
+  const [confirmReset, setConfirmReset] = useState(false)
   if (!profile) return null
   const url = `${import.meta.env.VITE_SUPABASE_URL}/functions/v1/agenda-ics?token=${profile.ics_token}`
   const webcal = url.replace(/^https?:/, 'webcal:')
   return (
-    <Section title="Agenda no calendário do celular">
+    <div id="calendario" className="scroll-mt-20"><Section title="Agenda no calendário do celular">
       <Card className="p-4">
         <p className="mb-3 text-sm text-muted">Veja a agenda da igreja no app de calendário do seu celular (iPhone, Google Agenda, Outlook). Atualiza sozinha. O link é pessoal: não compartilhe.</p>
         <div className="flex flex-col gap-2">
           <a href={webcal} className="inline-flex h-11 items-center justify-center gap-2 rounded-xl bg-accent font-medium text-accent-ink"><CalendarPlus className="size-4" />Adicionar ao calendário</a>
           <Button variant="secondary" onClick={async () => { await navigator.clipboard.writeText(url); toast('Link copiado') }}><Copy className="size-4" />Copiar link</Button>
         </div>
-        <p className="mt-3 text-xs text-muted">Google Agenda: no computador, abra calendar.google.com → Outras agendas → + → Do URL, e cole o link.</p>
-        <button className="mt-3 inline-flex items-center gap-1.5 text-xs text-muted underline disabled:opacity-50" disabled={busy} onClick={async () => {
-          if (!confirm('Gerar um novo link? O link antigo para de funcionar.')) return
-          setBusy(true)
-          try { await rpc('reset_ics_token', {}); await refresh(); toast('Novo link gerado') } catch (e) { toast(errorMessage(e), 'error') } finally { setBusy(false) }
-        }}><RefreshCw className="size-3.5" />Gerar novo link</button>
+        <p className="mt-3 text-sm text-muted">Google Agenda: no computador, abra calendar.google.com → Outras agendas → + → Do URL, e cole o link.</p>
+        <button className="mt-2 inline-flex min-h-11 items-center gap-1.5 text-sm text-muted underline underline-offset-2 disabled:opacity-50" disabled={busy} onClick={() => setConfirmReset(true)}>
+          <RefreshCw className="size-4" />Gerar novo link
+        </button>
       </Card>
-    </Section>
+      <ConfirmSheet open={confirmReset} onClose={() => setConfirmReset(false)} title="Gerar um novo link?" confirmLabel="Gerar novo link" variant="danger"
+        onConfirm={async () => {
+          setBusy(true)
+          try { await rpc('reset_ics_token', {}); await refresh(); toast('Novo link gerado. Adicione de novo no seu calendário.') } catch (e) { toast(errorMessage(e), 'error') } finally { setBusy(false); setConfirmReset(false) }
+        }}>
+        O link antigo para de funcionar. Use isso se alguém recebeu seu link por engano.
+      </ConfirmSheet>
+    </Section></div>
   )
 }
 
 /** Menu "Mais" do celular */
 export function More() {
-  const { items } = useNavItems()
+  const { more } = useNavItems()
   const { profile, signOut } = useAuth()
-  const extra = items.filter((i) => !['/', '/minhas'].includes(i.to))
+  const extra = more
   return (
     <>
       <PageHeader title="Mais" />
@@ -118,6 +130,11 @@ export function More() {
         </div>
         <p className="mb-3 px-1 text-sm text-muted">Olá, {profile?.full_name?.split(' ')[0] || 'líder'}!</p>
         <Card className="mb-6 divide-y divide-line">
+          <Link to="/perfil#calendario" className="flex items-center gap-3 p-4">
+            <span className="text-muted"><CalendarPlus className="size-5" /></span>
+            <span className="flex-1">Agenda no calendário do celular</span>
+            <ChevronRight className="size-4 text-muted" />
+          </Link>
           {extra.map((i) => (
             <Link key={i.to} to={i.to} className="flex items-center gap-3 p-4">
               <span className="text-muted">{i.icon}</span>
@@ -127,10 +144,36 @@ export function More() {
             </Link>
           ))}
         </Card>
+        <HowItWorks />
         <Section title="Aparência"><ThemePicker /></Section>
         <Button variant="secondary" block onClick={signOut}><LogOut className="size-4" />Sair</Button>
         <p className="mt-6 text-center text-xs text-muted">Agenda Kairós · Kairós Church — Casa Apostólica</p>
       </Page>
     </>
+  )
+}
+
+/** Explica o fluxo e os termos do sistema */
+function HowItWorks() {
+  return (
+    <Section title="Como funciona">
+      <Card className="p-4 text-[15px]">
+        <ol className="list-decimal space-y-2 pl-5">
+          <li><b>Solicite a data</b> com pelo menos 7 dias de antecedência: espaço, horário e, se precisar, apoio de Som, Mídia, Louvor ou Limpeza.</li>
+          <li><b>Um admin aprova ou recusa.</b> Enquanto o pedido está pendente, o horário já fica reservado.</li>
+          <li><b>Depois de aprovado</b>, os ministérios de apoio confirmam se vão atender.</li>
+          <li><b>A cada passo, avise no grupo</b> com a mensagem pronta do WhatsApp.</li>
+        </ol>
+        <details className="mt-4 border-t border-line pt-3">
+          <summary className="cursor-pointer font-medium">O que significa…</summary>
+          <dl className="mt-2 space-y-2 text-sm">
+            <div><dt className="font-medium">Série</dt><dd className="text-muted">Um pedido com várias datas (ex.: todo 2º sábado). Pode ser aprovado ou cancelado de uma vez ou data a data.</dd></div>
+            <div><dt className="font-medium">Festas do Senhor</dt><dd className="text-muted">Datas de Levítico 23, marcadas com um círculo ocre. São informativas: não bloqueiam espaços.</dd></div>
+            <div><dt className="font-medium">Outras datas</dt><dd className="text-muted">Demais datas do calendário bíblico/judaico, marcadas com um ponto cinza. Também só informativas.</dd></div>
+            <div><dt className="font-medium">Conflito</dt><dd className="text-muted">Quando o espaço já está reservado no mesmo horário por outro evento aprovado ou pendente.</dd></div>
+          </dl>
+        </details>
+      </Card>
+    </Section>
   )
 }

@@ -5,7 +5,7 @@ import { useNavigate } from 'react-router-dom'
 import logoSvg from '../assets/logo.svg?raw'
 import markSvg from '../assets/mark.svg?raw'
 import type { useRefs } from '../lib/api'
-import { dateKeyOf, fmtDay, fmtRange, fmtShort } from '../lib/dates'
+import { dateKeyOf, fmt, fmtDay, fmtRange, fmtShort, timeOf } from '../lib/dates'
 import type { AgendaEvent, CalendarMark, EventStatus, SupportStatus } from '../lib/supabase'
 import { buildMessage, whatsappLink, type WaMessage } from '../lib/whatsapp'
 import { Button, Sheet, useToast } from './ui'
@@ -105,51 +105,70 @@ export function waForEvents(
 }
 
 // ---------------------------------------------------------------------------
-// Cartão de evento (lista da agenda)
+// Cartão de evento (lista da agenda): horário em coluna para leitura rápida
 // ---------------------------------------------------------------------------
-export function EventCard({ ev, refs, showDate, compact }: { ev: AgendaEvent; refs: Refs; showDate?: boolean; compact?: boolean }) {
+export function EventCard({ ev, refs }: { ev: AgendaEvent; refs: Refs }) {
   const nav = useNavigate()
   const ministry = refs.ministry.get(ev.ministry_id)
   const change = pendingChange(ev)
   const pending = ev.status === 'pendente'
+  const multiDay = dateKeyOf(ev.starts_at) !== dateKeyOf(new Date(new Date(ev.ends_at).getTime() - 1).toISOString())
+  const preachers = ev.event_people.filter((p) => p.role === 'Pregador').map((p) => p.person?.name).filter(Boolean)
+  const time = (
+    <span className="w-12 shrink-0 pt-0.5 text-sm leading-tight tabular-nums">
+      {ev.time_tbd ? (
+        <span className="text-xs text-muted">a definir</span>
+      ) : (
+        <>
+          <span className="block font-semibold">{timeOf(ev.starts_at)}</span>
+          <span className="block text-muted">{multiDay ? fmt(ev.ends_at, 'dd/MM') : timeOf(ev.ends_at)}</span>
+        </>
+      )}
+    </span>
+  )
+
+  // Cultos e eventos fixos: linha discreta, para não esconder os eventos dos ministérios
+  if (ev.is_fixed && ev.status === 'aprovado') {
+    return (
+      <button type="button" data-event-card onClick={() => nav(`/evento/${ev.id}`)}
+        className="flex w-full items-start gap-3 rounded-2xl bg-surface-2/70 px-3 py-2.5 text-left transition hover:bg-surface-2 active:scale-[0.995]">
+        {time}
+        <span className="min-w-0 flex-1">
+          <span className="block font-medium leading-snug">{ev.title}</span>
+          <span className="block text-[13px] text-muted">
+            {spacesLabel(ev, refs)}{preachers.length ? ` · ${preachers.join(', ')}` : ''}
+          </span>
+        </span>
+      </button>
+    )
+  }
+
   return (
     <button
       type="button"
+      data-event-card
       onClick={() => nav(`/evento/${ev.id}`)}
       className={clsx(
-        'group flex w-full items-stretch gap-3 rounded-2xl border bg-surface p-3 text-left transition active:scale-[0.995]',
-        pending ? 'border-dashed border-warn/60' : 'border-line',
-        (ev.status === 'cancelado' || ev.status === 'recusado') && 'opacity-60',
+        'flex w-full items-start gap-3 rounded-2xl border bg-surface px-3 py-3 text-left transition hover:border-muted/40 active:scale-[0.995]',
+        pending ? 'border-dashed border-warn/70' : 'border-line',
       )}
     >
-      <span className={clsx('w-1 shrink-0 rounded-full', pending && 'opacity-50')} style={{ background: ministry?.color }} />
+      {time}
       <span className="min-w-0 flex-1">
         <span className="flex items-start justify-between gap-2">
-          <span className={clsx('font-medium leading-snug', ev.status === 'cancelado' && 'line-through')}>{ev.title}</span>
+          <span className="font-medium leading-snug">{ev.title}</span>
           {ev.status !== 'aprovado' && <StatusBadge status={ev.status} className="shrink-0" />}
         </span>
-        <span className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-[13px] text-muted">
-          <span className="inline-flex items-center gap-1">
-            <Clock className="size-3.5" />
-            {showDate && `${fmtShort(dateKeyOf(ev.starts_at))} · `}
-            {fmtRange(ev.starts_at, ev.ends_at, ev.time_tbd)}
-          </span>
-          {!compact && (
-            <span className="inline-flex items-center gap-1">
-              <MapPin className="size-3.5" />
-              {spacesLabel(ev, refs)}
-            </span>
-          )}
+        <span className="mt-0.5 flex flex-wrap items-center gap-x-2.5 gap-y-1 text-[13px] text-muted">
+          <MinistryTag name={ministry?.name ?? ''} color={ministry?.color} />
+          <span className="inline-flex items-center gap-1"><MapPin className="size-3.5" />{spacesLabel(ev, refs)}</span>
+          {ev.series_id && <span className="inline-flex items-center gap-1"><Repeat className="size-3.5" />Série</span>}
         </span>
-        {!compact && (
-          <span className="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1">
-            <MinistryTag name={ministry?.name ?? ''} color={ministry?.color} />
-            {ev.series_id && !ev.is_fixed && <span className="inline-flex items-center gap-1 text-xs text-muted"><Repeat className="size-3" />Série</span>}
-            {ev.event_people.filter((p) => p.role === 'Pregador').map((p) => (
-              <span key={p.id} className="text-xs text-muted">Pregador: {p.person?.name}</span>
-            ))}
-            {change && <span className="inline-flex items-center gap-1 text-xs text-warn"><CalendarClock className="size-3.5" />Alteração pendente</span>}
-            {ev.conflict_override && <span className="inline-flex items-center gap-1 text-xs text-warn"><AlertTriangle className="size-3.5" />Conflito liberado</span>}
+        {(preachers.length > 0 || change || ev.conflict_override) && (
+          <span className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-[13px]">
+            {preachers.length > 0 && <span className="text-muted">Pregador: {preachers.join(', ')}</span>}
+            {change && <span className="inline-flex items-center gap-1 text-warn"><CalendarClock className="size-3.5" />Alteração pendente</span>}
+            {ev.conflict_override && <span className="inline-flex items-center gap-1 text-warn"><AlertTriangle className="size-3.5" />Conflito liberado</span>}
           </span>
         )}
       </span>
@@ -157,17 +176,18 @@ export function EventCard({ ev, refs, showDate, compact }: { ev: AgendaEvent; re
   )
 }
 
+/** Festa do Senhor / Outras datas: uma linha, informativa */
 export function MarkChip({ mark }: { mark: CalendarMark }) {
   const festa = mark.category === 'festa_senhor'
   return (
-    <div className={clsx('flex items-start gap-2 rounded-xl px-3 py-2 text-sm', festa ? 'bg-festa/10' : 'bg-surface-2')}>
-      <span className={clsx('mt-1.5 size-2 shrink-0 rounded-full', festa ? 'bg-festa' : 'bg-muted/50')} />
+    <p className={clsx('flex items-start gap-2 rounded-xl px-3 py-2 text-sm', festa ? 'bg-festa/10' : 'bg-surface-2 text-muted')}>
+      <span className={clsx('mt-1.5 size-2 shrink-0 rounded-full', festa ? 'bg-festa' : 'bg-muted/60')} aria-hidden />
       <span>
-        <span className={clsx(festa && 'font-medium')}>{markLabel(mark)}</span>
+        <span className="sr-only">{festa ? 'Festa do Senhor: ' : 'Outras datas: '}</span>
+        <span className={clsx(festa && 'font-medium text-ink')}>{markLabel(mark)}</span>
         {mark.note && <span className="text-muted"> · {mark.note}</span>}
-        <span className="block text-xs text-muted">{festa ? 'Festa do Senhor' : 'Outras datas'}</span>
       </span>
-    </div>
+    </p>
   )
 }
 

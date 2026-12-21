@@ -1,7 +1,8 @@
 import clsx from 'clsx'
 import { Loader2, X } from 'lucide-react'
+import { errorMessage } from '../lib/supabase'
 import {
-  createContext, forwardRef, useCallback, useContext, useEffect, useState,
+  createContext, forwardRef, useCallback, useContext, useEffect, useId, useRef, useState,
   type ButtonHTMLAttributes, type InputHTMLAttributes, type ReactNode, type SelectHTMLAttributes,
   type TextareaHTMLAttributes,
 } from 'react'
@@ -134,8 +135,7 @@ export function Empty({ icon, title, children }: { icon?: ReactNode; title: stri
 
 export function ErrorBox({ error }: { error: unknown }) {
   if (!error) return null
-  const msg = (error as { message?: string })?.message ?? String(error)
-  return <div className="rounded-xl bg-danger-bg px-3 py-2.5 text-sm text-danger">{msg}</div>
+  return <div role="alert" className="rounded-xl bg-danger-bg px-3 py-2.5 text-sm text-danger">{errorMessage(error)}</div>
 }
 
 export function Section({ title, action, children, className }: { title?: ReactNode; action?: ReactNode; children: ReactNode; className?: string }) {
@@ -143,7 +143,7 @@ export function Section({ title, action, children, className }: { title?: ReactN
     <section className={clsx('mb-6', className)}>
       {(title || action) && (
         <div className="mb-2 flex items-center justify-between gap-2 px-1">
-          {title && <h2 className="text-xs font-semibold uppercase tracking-wider text-muted">{title}</h2>}
+          {title && <h2 className="text-[15px] font-semibold text-ink">{title}</h2>}
           {action}
         </div>
       )}
@@ -154,14 +154,16 @@ export function Section({ title, action, children, className }: { title?: ReactN
 
 export function Tabs<T extends string>({ value, onChange, items }: { value: T; onChange: (v: T) => void; items: { value: T; label: ReactNode; count?: number }[] }) {
   return (
-    <div className="mb-4 flex gap-1 overflow-x-auto rounded-xl bg-surface-2 p-1">
+    <div role="tablist" className="mb-4 flex gap-1 rounded-xl bg-surface-2 p-1">
       {items.map((it) => (
         <button
           key={it.value}
           type="button"
+          role="tab"
+          aria-selected={value === it.value}
           onClick={() => onChange(it.value)}
           className={clsx(
-            'flex h-9 flex-1 shrink-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-lg px-3 text-sm font-medium transition',
+            'flex h-10 min-w-0 flex-1 items-center justify-center gap-1 whitespace-nowrap rounded-lg px-1.5 text-[13px] font-medium transition sm:px-3 sm:text-sm',
             value === it.value ? 'bg-surface text-ink shadow-sm' : 'text-muted',
           )}
         >
@@ -177,24 +179,56 @@ export function Tabs<T extends string>({ value, onChange, items }: { value: T; o
 // Janela (bottom sheet no celular, diálogo no computador)
 // ---------------------------------------------------------------------------
 export function Sheet({ open, onClose, title, children, footer }: { open: boolean; onClose: () => void; title?: ReactNode; children: ReactNode; footer?: ReactNode }) {
+  const titleId = useId()
+  const panelRef = useRef<HTMLDivElement>(null)
+  const closeRef = useRef(onClose)
+  useEffect(() => {
+    closeRef.current = onClose
+  }, [onClose])
+  // Foco fica dentro da janela enquanto ela está aberta e volta ao botão que a abriu
   useEffect(() => {
     if (!open) return
-    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && onClose()
+    const returnTo = document.activeElement as HTMLElement | null
+    const panel = panelRef.current
+    const focusables = () => Array.from(panel?.querySelectorAll<HTMLElement>(
+      'a[href], button:not([disabled]), textarea:not([disabled]), input:not([disabled]), select:not([disabled]), [tabindex]:not([tabindex="-1"])',
+    ) ?? [])
+    const t = setTimeout(() => {
+      if (panel && !panel.contains(document.activeElement)) panel.focus()
+    }, 0)
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') closeRef.current()
+      if (e.key !== 'Tab') return
+      const list = focusables()
+      if (!list.length) return
+      const first = list[0]
+      const last = list[list.length - 1]
+      if (e.shiftKey && (document.activeElement === first || document.activeElement === panel)) {
+        e.preventDefault()
+        last.focus()
+      } else if (!e.shiftKey && document.activeElement === last) {
+        e.preventDefault()
+        first.focus()
+      }
+    }
     document.addEventListener('keydown', onKey)
     const prev = document.body.style.overflow
     document.body.style.overflow = 'hidden'
     return () => {
+      clearTimeout(t)
       document.removeEventListener('keydown', onKey)
       document.body.style.overflow = prev
+      if (returnTo && document.contains(returnTo)) returnTo.focus()
     }
-  }, [open, onClose])
+  }, [open])
   if (!open) return null
   return (
-    <div className="fixed inset-0 z-50 flex items-end justify-center md:items-center" role="dialog" aria-modal="true">
+    <div className="fixed inset-0 z-50 flex items-end justify-center md:items-center">
       <div className="absolute inset-0 bg-black/50 backdrop-blur-[2px]" onClick={onClose} />
-      <div className="relative flex max-h-[92dvh] w-full flex-col rounded-t-3xl bg-surface shadow-2xl md:max-w-lg md:rounded-3xl">
+      <div ref={panelRef} role="dialog" aria-modal="true" aria-labelledby={titleId} tabIndex={-1}
+        className="relative flex max-h-[92dvh] w-full flex-col rounded-t-3xl bg-surface shadow-2xl outline-none md:max-w-lg md:rounded-3xl">
         <div className="flex items-center justify-between gap-3 px-5 pt-4 pb-2">
-          <h3 className="text-lg font-semibold">{title}</h3>
+          <h3 id={titleId} className="text-lg font-semibold">{title}</h3>
           <button onClick={onClose} className="-mr-2 flex size-11 items-center justify-center rounded-full text-muted hover:bg-surface-2" aria-label="Fechar">
             <X className="size-5" />
           </button>

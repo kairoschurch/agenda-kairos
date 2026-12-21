@@ -7,7 +7,8 @@ import { Page, PageHeader } from '../components/Layout'
 import { Button, Card, Chip, ConfirmSheet, ErrorBox, Field, Input, PageLoading, Select, Textarea, useToast } from '../components/ui'
 import { rpc, useEvent, useRefs, useSeries } from '../lib/api'
 import { useAuth } from '../lib/auth'
-import { addDays, dateKeyOf, diffDays, makeIso, timeOf, todayKey } from '../lib/dates'
+import { addDays, cap, dateKeyOf, diffDays, fmtKey, makeIso, timeOf, todayKey } from '../lib/dates'
+import { Block } from './NewRequest'
 import { conflictsFromError, errorMessage, type ConflictInfo } from '../lib/supabase'
 
 const TIMES = Array.from({ length: 48 }, (_, i) => `${String(Math.floor(i / 2)).padStart(2, '0')}:${i % 2 ? '30' : '00'}`)
@@ -163,7 +164,8 @@ export function EditEvent() {
           </Card>
         )}
 
-        <Card className="mb-4 space-y-3 p-4">
+        <Block title="Evento">
+          <div className="space-y-3">
           {isAdmin && (
             <Field label="Ministério">
               <Select value={ministryId} onChange={(e) => setMinistryId(e.target.value)}>
@@ -173,10 +175,12 @@ export function EditEvent() {
           )}
           <Field label="Nome do evento"><Input value={title} onChange={(e) => setTitle(e.target.value)} /></Field>
           <Field label="Descrição"><Textarea value={description} onChange={(e) => setDescription(e.target.value)} rows={2} /></Field>
-        </Card>
+          </div>
+        </Block>
 
-        <Card className="mb-4 space-y-3 p-4">
-          <Field label="Data"><Input type="date" value={date} min={minDate} disabled={scope === 'following'} onChange={(e) => e.target.value && setDate(e.target.value)} /></Field>
+        <Block title="Quando">
+          <div className="space-y-3">
+          <Field label="Data" hint={date ? cap(fmtKey(date, "EEEE, d 'de' MMMM 'de' yyyy")) : undefined}><Input type="date" value={date} min={minDate} disabled={scope === 'following'} onChange={(e) => e.target.value && setDate(e.target.value)} /></Field>
           <div className="grid grid-cols-2 gap-2">
             <Field label="Começa às"><Select value={startTime} onChange={(e) => setStartTime(e.target.value)}>{[...new Set([startTime, ...TIMES])].sort().map((t) => <option key={t}>{t}</option>)}</Select></Field>
             <Field label="Termina às"><Select value={endTime} onChange={(e) => setEndTime(e.target.value)}>{[...new Set([endTime, ...TIMES, '23:59'])].sort().map((t) => <option key={t}>{t}</option>)}</Select></Field>
@@ -187,30 +191,31 @@ export function EditEvent() {
               {[1, 2, 3, 4, 5, 6].map((n) => <option key={n} value={n}>{n} dia{n > 1 ? 's' : ''} depois</option>)}
             </Select>
           </Field>
-          {isAdmin && <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={timeTbd} onChange={(e) => setTimeTbd(e.target.checked)} className="size-4" /> Horário a definir</label>}
-        </Card>
+          {isAdmin && <label className="flex min-h-11 items-center gap-2 text-sm"><input type="checkbox" checked={timeTbd} onChange={(e) => setTimeTbd(e.target.checked)} className="size-5" /> Horário a definir</label>}
+          </div>
+        </Block>
 
-        <Card className="mb-4 p-4">
-          <p className="mb-2 text-sm font-medium">Onde</p>
+        <Block title="Onde">
           <div className="flex flex-wrap gap-2">
             {(refs.data?.spaces ?? []).filter((s) => s.active).map((s) => <Chip key={s.id} active={spaceIds.includes(s.id)} onClick={() => toggleSpace(s.id)}>{s.name}</Chip>)}
           </div>
           {external && <Field label="Local" className="mt-3"><Input value={location} onChange={(e) => setLocation(e.target.value)} /></Field>}
-        </Card>
+        </Block>
 
-        <Card className="mb-4 p-4">
-          <p className="mb-2 text-sm font-medium">Apoio de outros ministérios</p>
+        <Block title="Apoio de outros ministérios">
           <div className="flex flex-wrap gap-2">
-            {(refs.data?.supportTypes ?? []).filter((s) => s.active).map((s) => (
+            {(refs.data?.supportTypes ?? []).filter((s) => s.active && (s.ministry_id !== ministryId || supportIds.includes(s.id))).map((s) => (
               <Chip key={s.id} active={supportIds.includes(s.id)} onClick={() => setSupportIds((x) => (x.includes(s.id) ? x.filter((i) => i !== s.id) : [...x, s.id]))}>{s.name}</Chip>
             ))}
           </div>
-        </Card>
+        </Block>
 
-        <Card className="mb-4 grid gap-3 p-4 sm:grid-cols-2">
-          <Field label="Responsável no dia"><Input value={responsible} onChange={(e) => setResponsible(e.target.value)} /></Field>
-          <Field label="Público estimado"><Input type="number" min={0} value={attendance} onChange={(e) => setAttendance(e.target.value)} /></Field>
-        </Card>
+        <Block title="Detalhes">
+          <div className="grid gap-3 sm:grid-cols-2">
+            <Field label="Responsável no dia"><Input value={responsible} onChange={(e) => setResponsible(e.target.value)} /></Field>
+            <Field label="Público estimado"><Input type="number" inputMode="numeric" min={0} value={attendance} onChange={(e) => setAttendance(e.target.value)} /></Field>
+          </div>
+        </Block>
 
         {needsApproval && (
           <div className="mb-4 flex gap-2 rounded-xl bg-warn-bg px-3 py-2.5 text-sm text-warn">

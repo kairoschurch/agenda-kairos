@@ -2,17 +2,17 @@ import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { Mic2, Plus, Search } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
+import { AddPersonSheet } from '../components/AddPersonSheet'
 import { Page, PageHeader } from '../components/Layout'
 import { Button, Card, Empty, ErrorBox, Field, Input, PageLoading, Select, Sheet, Tabs, Textarea, useToast } from '../components/ui'
-import { useRefs } from '../lib/api'
-import { addDays, fmt, fmtRange, makeIso, todayKey } from '../lib/dates'
+import { addDays, cap, dateKeyOf, fmt, fmtRange, makeIso, todayKey } from '../lib/dates'
 import { errorMessage, EVENT_SELECT, supabase, type AgendaEvent, type Person } from '../lib/supabase'
 
 export function People() {
   const [tab, setTab] = useState<'escala' | 'cadastro'>('escala')
   return (
     <>
-      <PageHeader title="Pregadores e convidados" />
+      <PageHeader title="Escala de pregação" subtitle="Pregadores e convidados dos cultos" />
       <Page>
         <Tabs value={tab} onChange={setTab} items={[{ value: 'escala', label: 'Escala' }, { value: 'cadastro', label: 'Cadastro' }]} />
         {tab === 'escala' ? <Schedule /> : <Registry />}
@@ -23,8 +23,10 @@ export function People() {
 
 /** Próximos cultos/conferência com quem está escalado */
 function Schedule() {
-  const refs = useRefs()
+  const qc = useQueryClient()
   const [weeks, setWeeks] = useState(8)
+  const [adding, setAdding] = useState<string | null>(null)
+  const soon = addDays(todayKey(), 14)
   const q = useQuery({
     queryKey: ['schedule', weeks],
     queryFn: async () => {
@@ -44,26 +46,37 @@ function Schedule() {
     <>
       {list.length === 0 && <Empty icon={<Mic2 className="size-10" />} title="Nenhum culto nas próximas semanas" />}
       <Card className="divide-y divide-line">
-        {list.map((ev) => (
-          <Link key={ev.id} to={`/evento/${ev.id}`} className="flex items-center gap-3 p-3">
-            <div className="w-14 shrink-0 text-center">
-              <p className="text-xs uppercase text-muted">{fmt(ev.starts_at, 'EEE')}</p>
-              <p className="text-lg font-semibold leading-tight">{fmt(ev.starts_at, 'dd/MM')}</p>
+        {list.map((ev) => {
+          const urgent = !ev.event_people.length && dateKeyOf(ev.starts_at) <= soon
+          return (
+            <div key={ev.id} className="flex items-center gap-3 p-3">
+              <Link to={`/evento/${ev.id}`} className="flex min-w-0 flex-1 items-center gap-3">
+                <div className="w-14 shrink-0 text-center">
+                  <p className="text-xs text-muted">{cap(fmt(ev.starts_at, 'EEE'))}</p>
+                  <p className="text-lg font-semibold leading-tight tabular-nums">{fmt(ev.starts_at, 'dd/MM')}</p>
+                </div>
+                <div className="min-w-0 flex-1">
+                  <p className="truncate text-sm font-medium">{ev.title}</p>
+                  <p className="text-[13px] text-muted tabular-nums">{fmtRange(ev.starts_at, ev.ends_at, ev.time_tbd)}</p>
+                  {ev.event_people.length ? (
+                    <p className="mt-0.5 text-[13px]">
+                      {ev.event_people.map((p) => `${p.person?.name} (${p.role}${p.confirmed ? ', confirmado' : ''})`).join(' · ')}
+                    </p>
+                  ) : (
+                    <p className={urgent ? 'mt-0.5 text-[13px] font-medium text-warn' : 'mt-0.5 text-[13px] text-muted'}>
+                      {urgent ? 'Sem pregador · faltam menos de 14 dias' : 'Pregador a definir'}
+                    </p>
+                  )}
+                </div>
+              </Link>
+              <Button size="sm" variant="secondary" className="shrink-0" onClick={() => setAdding(ev.id)} aria-label={`Escalar em ${ev.title} ${fmt(ev.starts_at, 'dd/MM')}`}>
+                <Plus className="size-4" />Escalar
+              </Button>
             </div>
-            <div className="min-w-0 flex-1">
-              <p className="truncate text-sm font-medium">{ev.title}</p>
-              <p className="text-xs text-muted">{fmtRange(ev.starts_at, ev.ends_at, ev.time_tbd)} · {refs.ministry.get(ev.ministry_id)?.name}</p>
-              {ev.event_people.length ? (
-                <p className="mt-0.5 text-[13px]">
-                  {ev.event_people.map((p) => `${p.person?.name} (${p.role}${p.confirmed ? ' ✓' : ''})`).join(' · ')}
-                </p>
-              ) : (
-                <p className="mt-0.5 text-[13px] text-warn">Sem pregador definido</p>
-              )}
-            </div>
-          </Link>
-        ))}
+          )
+        })}
       </Card>
+      <AddPersonSheet open={!!adding} onClose={() => setAdding(null)} eventId={adding ?? ''} onDone={() => qc.invalidateQueries()} />
       <Button variant="secondary" block className="mt-3" onClick={() => setWeeks(weeks + 8)}>Ver mais semanas</Button>
     </>
   )

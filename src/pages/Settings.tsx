@@ -139,10 +139,12 @@ function GenerateYear() {
       <p className="text-sm font-medium">Gerar cultos de um ano</p>
       <p className="mb-3 text-xs text-muted">Cria os cultos fixos do ano escolhido conforme as regras acima. Datas que já têm evento fixo (ex.: Conferência) são puladas.</p>
       <div className="flex gap-2">
-        <Select value={year} onChange={(e) => setYear(Number(e.target.value))} className="w-32">
-          {[thisYear, thisYear + 1, thisYear + 2, thisYear + 3].map((y) => <option key={y}>{y}</option>)}
-        </Select>
-        <Button variant="secondary" loading={busy} onClick={async () => {
+        <div className="w-32 shrink-0">
+          <Select value={year} onChange={(e) => setYear(Number(e.target.value))} aria-label="Ano">
+            {[thisYear, thisYear + 1, thisYear + 2, thisYear + 3].map((y) => <option key={y}>{y}</option>)}
+          </Select>
+        </div>
+        <Button variant="secondary" className="whitespace-nowrap" loading={busy} onClick={async () => {
           setBusy(true)
           try {
             const n = await rpc<number>('generate_fixed_year', { p_year: year })

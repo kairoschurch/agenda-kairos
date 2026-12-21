@@ -69,14 +69,21 @@ export const EVENT_SELECT = `*,
   event_people(id, role, confirmed, notes, person:people(id, name, church, kind)),
   event_changes(id, starts_at, ends_at, space_ids, location_text, status, requested_at, requested_by, decision_reason)`
 
-/** Mensagem amigável a partir de um erro do Supabase */
+/** Mensagem amigável, sempre em português, a partir de um erro do Supabase */
 export function errorMessage(err: unknown): string {
-  if (!err) return 'Erro desconhecido'
+  const generic = 'Não foi possível concluir. Tente de novo; se continuar, avise o master.'
+  if (!err) return generic
   if (typeof err === 'string') return err
   const e = err as { message?: string; code?: string }
-  if (e.code === '42501' && !e.message) return 'Você não tem permissão para isso'
-  if (e.message?.includes('Failed to fetch')) return 'Sem conexão com o servidor. Tente de novo.'
-  return e.message || 'Erro desconhecido'
+  const msg = e.message ?? ''
+  if (/failed to fetch|networkerror|load failed|network request failed/i.test(msg)) return 'Sem conexão com o servidor. Confira a internet e tente de novo.'
+  if (/jwt expired|invalid jwt|refresh token/i.test(msg)) return 'Sua sessão expirou. Saia e entre de novo.'
+  if (e.code === '23505' || /duplicate key/i.test(msg)) return 'Esse registro já existe.'
+  if (/permission denied|row-level security/i.test(msg)) return 'Você não tem permissão para isso.'
+  if (!msg) return e.code === '42501' ? 'Você não tem permissão para isso.' : generic
+  // Mensagens das regras do sistema já vêm em português; mensagens técnicas em inglês viram texto genérico
+  if (/\b(the|violates|invalid|could not|cannot|does not|failed|error|syntax|column|relation|function)\b/i.test(msg)) return generic
+  return msg
 }
 
 export interface ConflictInfo {
