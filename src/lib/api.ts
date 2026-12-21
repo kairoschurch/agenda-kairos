@@ -29,7 +29,8 @@ export function useRefs() {
   const maps = useMemo(() => {
     const d = q.data
     return {
-      ministry: new Map((d?.ministries ?? []).map((m) => [m.id, m])),
+      // A igreja (cultos e eventos gerais) usa o azul Kairós, que se ajusta ao tema claro/escuro
+      ministry: new Map((d?.ministries ?? []).map((m) => [m.id, m.is_general ? { ...m, color: 'var(--accent)' } : m])),
       space: new Map((d?.spaces ?? []).map((s) => [s.id, s])),
       supportType: new Map((d?.supportTypes ?? []).map((s) => [s.id, s])),
     }

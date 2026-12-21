@@ -97,7 +97,7 @@ export function Chip({ active, onClick, children, color, disabled, className }: 
         className,
       )}
     >
-      {color && <span className="size-2.5 rounded-full" style={{ background: color }} />}
+      {color && <span className={clsx('size-2.5 rounded-full', active && 'ring-2 ring-accent-ink/80')} style={{ background: color }} />}
       {children}
     </button>
   )

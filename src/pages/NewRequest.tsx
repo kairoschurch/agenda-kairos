@@ -388,21 +388,21 @@ export function NewRequest() {
         )}
 
         {copiedFrom && (
-          <div className="mb-4 flex items-start gap-2 rounded-2xl bg-surface-2 px-4 py-3 text-sm">
-            <Info className="mt-0.5 size-4 shrink-0 text-muted" />
+          <div className="mb-4 flex items-start gap-2 rounded-2xl bg-tint px-4 py-3 text-sm">
+            <Info className="mt-0.5 size-4 shrink-0 text-accent" />
             <span>Copiado de <b>"{copiedFrom}"</b>, com horário, espaços e apoios. Confira as datas antes de enviar.</span>
           </div>
         )}
         {restored && savedDraft && (
-          <div className="mb-4 flex flex-wrap items-center gap-x-3 gap-y-1 rounded-2xl bg-surface-2 px-4 py-3 text-sm">
-            <Info className="size-4 shrink-0 text-muted" />
+          <div className="mb-4 flex flex-wrap items-center gap-x-3 gap-y-1 rounded-2xl bg-tint px-4 py-3 text-sm">
+            <Info className="size-4 shrink-0 text-accent" />
             <span className="min-w-0 flex-1">Continuando o rascunho{savedDraft.title ? ` "${savedDraft.title}"` : ''} salvo em {fmtKey(new Date(savedDraft.savedAt).toISOString().slice(0, 10), 'dd/MM')}.</span>
             <button type="button" onClick={discardDraft} className="h-9 font-medium text-danger underline underline-offset-2">Descartar</button>
           </div>
         )}
         {!restored && savedDraft && (
-          <div className="mb-4 flex flex-wrap items-center gap-x-3 gap-y-1 rounded-2xl bg-surface-2 px-4 py-3 text-sm">
-            <Info className="size-4 shrink-0 text-muted" />
+          <div className="mb-4 flex flex-wrap items-center gap-x-3 gap-y-1 rounded-2xl bg-tint px-4 py-3 text-sm">
+            <Info className="size-4 shrink-0 text-accent" />
             <span className="min-w-0 flex-1">Você tem um rascunho salvo{savedDraft.title ? `: "${savedDraft.title}"` : ''}.</span>
             <button type="button" onClick={restoreDraft} className="h-9 font-medium underline underline-offset-2">Continuar o rascunho</button>
           </div>
@@ -622,8 +622,8 @@ export function NewRequest() {
             <Button variant="ghost" size="sm" className="mt-1" onClick={() => setShowAllDates(true)}>Ver todas as {rows.length} datas</Button>
           )}
           {rows.some((r) => r.conf.length) && (
-            <div className="mt-3 flex gap-2 rounded-xl bg-surface-2 p-3 text-sm text-muted">
-              <Info className="mt-0.5 size-4 shrink-0" />
+            <div className="mt-3 flex gap-2 rounded-xl bg-tint p-3 text-sm">
+              <Info className="mt-0.5 size-4 shrink-0 text-accent" />
               {isAdmin
                 ? <label className="flex items-center gap-2"><input type="checkbox" checked={override} onChange={(e) => setOverride(e.target.checked)} className="size-5" /> Criar mesmo com conflito (fica registrado no histórico)</label>
                 : 'Datas com conflito ficam de fora. As demais podem ser enviadas.'}

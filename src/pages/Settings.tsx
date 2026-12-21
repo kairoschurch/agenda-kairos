@@ -74,7 +74,7 @@ export function SettingsPage() {
           <Card className="divide-y divide-line">
             {(refs.data?.ministries ?? []).map((m) => (
               <ListRow key={m.id} onClick={() => setMinistry(m)} muted={!m.active}>
-                <span className="flex items-center gap-2"><span className="size-3 rounded-full" style={{ background: m.color }} />{m.name}{m.is_general && <span className="text-xs text-muted">(cultos e eventos gerais)</span>}</span>
+                <span className="flex items-center gap-2"><span className="size-3 rounded-full" style={{ background: m.is_general ? 'var(--accent)' : m.color }} />{m.name}{m.is_general && <span className="text-xs text-muted">(cultos e eventos gerais)</span>}</span>
               </ListRow>
             ))}
           </Card>
@@ -174,7 +174,9 @@ function MinistrySheet({ value, onClose }: { value: Partial<Ministry> | null; on
       }}>Salvar</Button>}>
       <div className="space-y-3 pb-2">
         <Field label="Nome"><Input value={f.name ?? ''} onChange={(e) => setF({ ...f, name: e.target.value })} /></Field>
-        <Field label="Cor na agenda"><input type="color" value={f.color ?? '#64748b'} onChange={(e) => setF({ ...f, color: e.target.value })} className="h-11 w-24 rounded-xl border border-line bg-surface" /></Field>
+        {f.is_general
+          ? <p className="text-sm text-muted">Cultos e eventos gerais usam o azul da igreja na agenda.</p>
+          : <Field label="Cor na agenda"><input type="color" value={f.color ?? '#64748b'} onChange={(e) => setF({ ...f, color: e.target.value })} className="h-11 w-24 rounded-xl border border-line bg-surface" /></Field>}
         {value.id && !value.is_general && <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={f.active ?? true} onChange={(e) => setF({ ...f, active: e.target.checked })} className="size-4" /> Ativo</label>}
       </div>
     </Sheet>

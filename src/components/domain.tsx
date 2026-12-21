@@ -38,6 +38,17 @@ const SUPPORT: Record<SupportStatus, { label: string; cls: string; icon: ReactNo
   confirmado: { label: 'Confirmado', cls: 'bg-ok-bg text-ok', icon: <Check className="size-3.5" /> },
   indisponivel: { label: 'Indisponível', cls: 'bg-danger-bg text-danger', icon: <X className="size-3.5" /> },
 }
+/** Linha de situação do apoio: ícone + texto na cor do estado (não depende só da cor) */
+export function SupportStatusLine({ status, by }: { status: SupportStatus; by?: string | null }) {
+  const s = SUPPORT[status]
+  const text = status === 'aguardando' ? 'Aguardando resposta' : s.label
+  return (
+    <span className={clsx('inline-flex items-center gap-1 text-meta', status === 'confirmado' ? 'text-ok' : status === 'indisponivel' ? 'text-danger' : 'text-muted')}>
+      {s.icon}{text}{by && <span className="text-muted"> · por {by}</span>}
+    </span>
+  )
+}
+
 export function SupportBadge({ name, status }: { name: string; status: SupportStatus }) {
   const s = SUPPORT[status]
   return (
@@ -144,10 +155,13 @@ export function EventCard({ ev, refs }: { ev: AgendaEvent; refs: Refs }) {
   if (ev.is_fixed && ev.status === 'aprovado') {
     return (
       <button type="button" data-event-card onClick={() => nav(`/evento/${ev.id}`)}
-        className="flex w-full items-start gap-3 rounded-2xl bg-surface-2/70 px-3 py-2.5 text-left transition hover:bg-surface-2 active:scale-[0.995]">
+        className="flex w-full items-start gap-3 rounded-2xl bg-tint px-3 py-2.5 text-left transition hover:bg-tint-strong active:scale-[0.995]">
         {time}
         <span className="min-w-0 flex-1">
-          <span className="block font-medium leading-snug">{ev.title}</span>
+          <span className="flex items-center gap-1.5 font-medium leading-snug">
+            <span aria-hidden className="flex shrink-0"><Mark className="h-3 text-accent" /></span>
+            <span className="min-w-0">{ev.title}</span>
+          </span>
           <span className="block text-meta text-muted">
             {spacesLabel(ev, refs)}{preachers.length ? ` · ${preachers.join(', ')}` : ''}
           </span>

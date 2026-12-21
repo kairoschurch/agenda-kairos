@@ -56,7 +56,7 @@ function Schedule() {
                   <p className="text-lg font-semibold leading-tight tabular-nums">{fmt(ev.starts_at, 'dd/MM')}</p>
                 </div>
                 <div className="min-w-0 flex-1">
-                  <p className="truncate text-sm font-medium">{ev.title}</p>
+                  <p className="text-sm font-medium leading-snug">{ev.title}</p>
                   <p className="text-meta text-muted tabular-nums">{fmtRange(ev.starts_at, ev.ends_at, ev.time_tbd)}</p>
                   {ev.event_people.length ? (
                     <p className="mt-0.5 text-meta">

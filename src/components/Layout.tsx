@@ -57,9 +57,9 @@ export function Layout() {
     <NavLink
       to={to}
       end={to === '/'}
-      className={({ isActive }) => clsx('flex min-h-14 flex-1 flex-col items-center gap-0.5 pt-2 pb-1.5 text-xs font-medium', (active ?? isActive) ? 'text-ink' : 'text-muted')}
+      className={({ isActive }) => clsx('group flex min-h-14 flex-1 flex-col items-center gap-0.5 pt-1.5 pb-1.5 text-xs font-medium', (active ?? isActive) ? 'is-active text-accent' : 'text-muted')}
     >
-      <span className="relative">{icon}<Badge n={badge} /></span>
+      <span className="flex h-8 w-14 items-center justify-center rounded-full transition-colors group-[.is-active]:bg-tint-strong"><span className="relative">{icon}<Badge n={badge} /></span></span>
       {label}
     </NavLink>
   )
@@ -75,7 +75,7 @@ export function Layout() {
         <nav className="flex flex-col gap-0.5">
           {items.map((i) => (
             <NavLink key={i.to} to={i.to} end={i.to === '/'}
-              className={({ isActive }) => clsx('flex h-10 items-center gap-3 rounded-xl px-3 text-sm', isActive ? 'bg-surface-2 font-medium' : 'text-muted hover:bg-surface-2 hover:text-ink')}>
+              className={({ isActive }) => clsx('flex h-10 items-center gap-3 rounded-xl px-3 text-sm', isActive ? 'bg-tint-strong font-medium text-accent' : 'text-muted hover:bg-surface-2 hover:text-ink')}>
               <span className="relative">{i.icon}<Badge n={i.badge} /></span>
               {i.label}
             </NavLink>

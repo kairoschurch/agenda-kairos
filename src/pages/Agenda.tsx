@@ -210,6 +210,7 @@ export function Agenda() {
                   <span className="pointer-events-none relative flex flex-wrap justify-center gap-[3px] lg:hidden">
                     {evs.slice(0, 4).map((ev) => {
                       const color = refs.ministry.get(ev.ministry_id)?.color
+                      if (ev.is_fixed && ev.status === 'aprovado') return <span key={ev.id} className="size-[7px] rounded-full bg-accent" />
                       return ev.status === 'pendente'
                         ? <span key={ev.id} className="size-[7px] rounded-full border-[1.5px]" style={{ borderColor: color }} />
                         : <span key={ev.id} className="size-[7px] rounded-full" style={{ background: color }} />
@@ -223,10 +224,11 @@ export function Agenda() {
                     ))}
                     {evs.slice(0, 3).map((ev) => {
                       const color = refs.ministry.get(ev.ministry_id)?.color
+                      const church = ev.is_fixed && ev.status === 'aprovado'
                       return (
                         <button key={ev.id} type="button" onClick={() => nav(`/evento/${ev.id}`)} title={`${ev.time_tbd ? '' : timeOf(ev.starts_at) + ' '}${ev.title}`}
-                          className={clsx('pointer-events-auto truncate rounded px-1 text-left text-xs leading-5 hover:brightness-95', ev.status === 'pendente' && 'border border-dashed')}
-                          style={ev.status === 'pendente' ? { borderColor: color } : { background: `color-mix(in srgb, ${color} 16%, transparent)` }}>
+                          className={clsx('pointer-events-auto truncate rounded px-1 text-left text-xs leading-5 hover:brightness-95', ev.status === 'pendente' && 'border border-dashed', church && 'bg-tint-strong')}
+                          style={church ? undefined : ev.status === 'pendente' ? { borderColor: color } : { background: `color-mix(in srgb, ${color} 16%, transparent)` }}>
                           {!ev.time_tbd && <span className="font-medium tabular-nums">{timeOf(ev.starts_at)} </span>}{ev.title}
                         </button>
                       )
@@ -240,6 +242,7 @@ export function Agenda() {
           <div className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1 px-1 text-xs text-muted">
             <span className="inline-flex items-center gap-1.5"><span className="size-3.5 rounded-full ring-2 ring-inset ring-festa/70" />Festa do Senhor</span>
             <span className="inline-flex items-center gap-1.5"><span className="size-3.5 rounded-full outline-1 -outline-offset-1 outline-dashed outline-muted" />Outras datas</span>
+            <span className="inline-flex items-center gap-1.5"><span className="size-[7px] rounded-full bg-accent" />Cultos</span>
             <span className="inline-flex items-center gap-1.5"><span className="size-[7px] rounded-full border-[1.5px] border-muted" />Pendente</span>
             <button type="button" onClick={() => setFilterOpen(true)} className="inline-flex min-h-8 items-center gap-1.5 underline underline-offset-2">
               <span className="flex -space-x-0.5"><span className="size-[7px] rounded-full bg-[#8b5cf6]" /><span className="size-[7px] rounded-full bg-[#0ea5e9]" /><span className="size-[7px] rounded-full bg-[#f97316]" /></span>
@@ -272,13 +275,13 @@ export function Agenda() {
                     <p className="px-1 text-sm text-muted">Nada marcado.</p>
                   )}
                   {k === listStart && k >= firstRequestable && (
-                    <button onClick={() => nav(`/solicitar?data=${k}`)} className="flex min-h-11 w-full items-center justify-center gap-2 rounded-2xl border border-dashed border-line py-2.5 text-sm text-muted hover:bg-surface">
+                    <button onClick={() => nav(`/solicitar?data=${k}`)} className="flex min-h-11 w-full items-center justify-center gap-2 rounded-2xl border border-dashed border-accent/35 py-2.5 text-sm font-medium text-accent hover:bg-tint">
                       <CalendarPlus className="size-4" /> {isAdmin ? 'Criar evento nesta data' : 'Solicitar esta data'}
                     </button>
                   )}
                   {k === listStart && k >= today && k < firstRequestable && (
-                    <p className="flex items-start gap-2 rounded-2xl bg-surface-2 px-3 py-2.5 text-sm text-muted">
-                      <Info className="mt-0.5 size-4 shrink-0" />
+                    <p className="flex items-start gap-2 rounded-2xl bg-tint px-3 py-2.5 text-sm">
+                      <Info className="mt-0.5 size-4 shrink-0 text-accent" />
                       Pedidos precisam de {minLead} dias de antecedência. Para esta data, fale com um admin.
                     </p>
                   )}
@@ -316,7 +319,7 @@ function FilterSheet({ open, onClose, filters, setFilters, refs }: {
       <p className="mb-2 text-sm font-medium">Ministérios <span className="font-normal text-muted">{filters.ministries.length ? '' : '(todos)'}</span></p>
       <div className="mb-5 flex flex-wrap gap-2">
         {(refs.data?.ministries ?? []).filter((m) => m.active).map((m) => (
-          <Chip key={m.id} active={filters.ministries.includes(m.id)} color={m.color} onClick={() => toggle('ministries', m.id)}>{m.name}</Chip>
+          <Chip key={m.id} active={filters.ministries.includes(m.id)} color={m.is_general ? 'var(--accent)' : m.color} onClick={() => toggle('ministries', m.id)}>{m.name}</Chip>
         ))}
       </div>
       <p className="mb-2 text-sm font-medium">Espaços <span className="font-normal text-muted">{filters.spaces.length ? '' : '(todos)'}</span></p>

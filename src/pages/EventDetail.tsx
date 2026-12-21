@@ -6,7 +6,7 @@ import {
 import { useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import {
-  MinistryTag, spaceNames, spacesLabel, StatusBadge, SupportBadge, useWhatsApp, waForEvents, pendingChange,
+  MinistryTag, spaceNames, spacesLabel, StatusBadge, SupportStatusLine, useWhatsApp, waForEvents, pendingChange,
 } from '../components/domain'
 import { Page, PageHeader } from '../components/Layout'
 import { AddPersonSheet } from '../components/AddPersonSheet'
@@ -176,7 +176,7 @@ export function EventDetail() {
         <div className="mb-4 flex flex-wrap items-center gap-2">
           <StatusBadge status={ev.status} />
           <MinistryTag name={ministry?.name ?? ''} color={ministry?.color} />
-          {ev.is_fixed && <span className="text-xs text-muted">· Agenda fixa</span>}
+          {ev.is_fixed && <><span aria-hidden className="text-xs text-muted">·</span><span className="text-xs text-muted">Agenda fixa</span></>}
         </div>
 
         <Card className="mb-4 divide-y divide-line">
@@ -245,15 +245,15 @@ export function EventDetail() {
                 const st = refs.supportType.get(s.support_type_id)
                 const mine = isAdmin || ministryIds.includes(st?.ministry_id ?? '')
                 return (
-                  <div key={s.id} className="flex flex-wrap items-center justify-between gap-2 p-3">
-                    <div>
-                      <SupportBadge name={st?.name ?? ''} status={s.status} />
-                      {refs.ministry.get(st?.ministry_id ?? '')?.name !== st?.name && <span className="ml-2 text-xs text-muted">{refs.ministry.get(st?.ministry_id ?? '')?.name}</span>}
-                      {s.note && <p className="mt-1 text-xs text-muted">{s.note}</p>}
-                      {s.responded_by && <p className="mt-0.5 text-xs text-muted">por {profiles.name(s.responded_by)}</p>}
-                    </div>
+                  <div key={s.id} className="p-3">
+                    <p className="font-medium leading-snug">
+                      {st?.name}
+                      {refs.ministry.get(st?.ministry_id ?? '')?.name !== st?.name && <span className="font-normal text-muted"> · {refs.ministry.get(st?.ministry_id ?? '')?.name}</span>}
+                    </p>
+                    <SupportStatusLine status={s.status} by={s.responded_by ? profiles.name(s.responded_by) : null} />
+                    {s.note && <p className="mt-0.5 text-meta text-muted">“{s.note}”</p>}
                     {mine && ev.status === 'aprovado' && (
-                      <div className="flex gap-1.5">
+                      <div className="mt-2 flex flex-wrap gap-1.5">
                         {s.status !== 'confirmado' && <Button size="sm" variant="secondary" onClick={() => respond(s.id, 'confirmado')}><Check className="size-4" />Confirmar</Button>}
                         {s.status !== 'indisponivel' && <Button size="sm" variant="ghost" onClick={() => setSupportReason(s.id)}>Indisponível</Button>}
                         {s.status !== 'aguardando' && <Button size="sm" variant="ghost" onClick={() => respond(s.id, 'aguardando')}>Desfazer</Button>}
@@ -279,7 +279,7 @@ export function EventDetail() {
           </Section>
         )}
 
-        {(ev.created_by || ev.decided_at || ev.decision_reason || ev.cancelled_at) && <Section title="Registro">
+        {(ev.created_by || (ev.decided_at && ev.decided_by && ev.decided_by !== ev.created_by) || ev.decision_reason || ev.cancelled_at) && <Section title="Registro">
           <div className="space-y-1 px-1 text-sm text-muted">
             {ev.created_by && <p>{ev.is_fixed ? 'Criado' : ev.status === 'pendente' || !ev.decided_by || ev.decided_by !== ev.created_by ? 'Solicitado' : 'Criado'} por {profiles.name(ev.created_by) ?? '—'} em {fmt(ev.created_at, "dd/MM/yyyy 'às' HH:mm")}</p>}
             {ev.decided_at && ev.decided_by && ev.decided_by !== ev.created_by && (

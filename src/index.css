@@ -47,6 +47,9 @@
   --danger: #b91c1c;
   --danger-bg: #fee2e2;
   --festa: #a16207;
+  /* Superfície tingida de azul: eventos da igreja, avisos informativos e item ativo do menu */
+  --tint: color-mix(in oklab, var(--accent) 8%, var(--bg));
+  --tint-strong: color-mix(in oklab, var(--accent) 13%, var(--bg));
   color-scheme: light;
 }
 
@@ -67,6 +70,8 @@
   --danger: #f87171;
   --danger-bg: #7f1d1d55;
   --festa: #facc15;
+  --tint: color-mix(in oklab, var(--accent) 11%, var(--surface));
+  --tint-strong: color-mix(in oklab, var(--accent) 17%, var(--surface));
   color-scheme: dark;
 }
 
@@ -96,6 +101,8 @@
   --color-danger: var(--danger);
   --color-danger-bg: var(--danger-bg);
   --color-festa: var(--festa);
+  --color-tint: var(--tint);
+  --color-tint-strong: var(--tint-strong);
 }
 
 html,

@@ -218,8 +218,8 @@ export function EditEvent() {
         </Block>
 
         {needsApproval && (
-          <div className="mb-4 flex gap-2 rounded-xl bg-warn-bg px-3 py-2.5 text-sm text-warn">
-            <Info className="size-4 shrink-0" />
+          <div className="mb-4 flex gap-2 rounded-xl bg-tint px-3 py-2.5 text-sm">
+            <Info className="mt-0.5 size-4 shrink-0 text-accent" />
             Mudança de data, horário ou espaço vai para aprovação. O horário atual continua reservado até lá.
           </div>
         )}
