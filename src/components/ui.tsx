@@ -29,7 +29,7 @@ export const Button = forwardRef<
       ref={ref}
       disabled={disabled || loading}
       className={clsx(
-        'inline-flex items-center justify-center gap-2 rounded-xl font-medium transition select-none',
+        'press inline-flex items-center justify-center gap-2 rounded-xl font-medium transition duration-150 select-none active:scale-[0.97]',
         'disabled:opacity-50 disabled:pointer-events-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent',
         size === 'sm' && 'h-9 px-3 text-sm',
         size === 'md' && 'h-11 px-4 text-[15px]',
@@ -92,7 +92,7 @@ export function Chip({ active, onClick, children, color, disabled, className }: 
       onClick={onClick}
       aria-pressed={active}
       className={clsx(
-        'inline-flex h-11 items-center gap-1.5 rounded-full border px-3.5 text-sm transition select-none disabled:opacity-40 md:h-9',
+        'press inline-flex h-11 items-center gap-1.5 rounded-full border px-3.5 text-sm transition duration-150 select-none active:scale-[0.96] disabled:opacity-40 md:h-9',
         active ? 'border-accent bg-accent text-accent-ink' : 'border-line bg-surface text-ink hover:bg-surface-2',
         className,
       )}
@@ -182,6 +182,18 @@ export function Sheet({ open, onClose, title, children, footer }: { open: boolea
   const titleId = useId()
   const panelRef = useRef<HTMLDivElement>(null)
   const drag = useRef<{ y: number; dy: number } | null>(null)
+  // Ao fechar, a janela sai animada (200 ms) mostrando o último conteúdo, em vez de sumir
+  const [mounted, setMounted] = useState(open)
+  const [closing, setClosing] = useState(false)
+  const last = useRef({ title, children, footer })
+  if (open) last.current = { title, children, footer }
+  useEffect(() => {
+    if (open) { setMounted(true); setClosing(false); return }
+    if (!mounted) return
+    setClosing(true)
+    const t = setTimeout(() => { setMounted(false); setClosing(false) }, 200)
+    return () => clearTimeout(t)
+  }, [open]) // eslint-disable-line react-hooks/exhaustive-deps
   const closeRef = useRef(onClose)
   useEffect(() => {
     closeRef.current = onClose
@@ -222,12 +234,13 @@ export function Sheet({ open, onClose, title, children, footer }: { open: boolea
       if (returnTo && document.contains(returnTo)) returnTo.focus()
     }
   }, [open])
-  if (!open) return null
+  if (!open && !mounted) return null
+  const view = open ? { title, children, footer } : last.current
   return (
-    <div className="fixed inset-0 z-50 flex items-end justify-center md:items-center">
-      <div className="sheet-backdrop absolute inset-0 bg-black/50 backdrop-blur-[2px]" onClick={onClose} />
+    <div className={clsx('fixed inset-0 z-50 flex items-end justify-center md:items-center', closing && 'pointer-events-none')}>
+      <div className={clsx('sheet-backdrop absolute inset-0 bg-black/50 backdrop-blur-[2px]', closing && 'is-closing')} onClick={onClose} />
       <div ref={panelRef} role="dialog" aria-modal="true" aria-labelledby={titleId} tabIndex={-1}
-        className="sheet-panel relative flex max-h-[92dvh] w-full flex-col rounded-t-3xl bg-surface shadow-2xl outline-none md:max-w-lg md:rounded-3xl">
+        className={clsx(closing && 'is-closing', 'sheet-panel relative flex max-h-[92dvh] w-full flex-col rounded-t-3xl bg-surface shadow-2xl outline-none md:max-w-lg md:rounded-3xl')}>
         {/* Celular: arrastar a alça ou o título para baixo fecha a janela */}
         <div
           className="touch-none"
@@ -250,14 +263,14 @@ export function Sheet({ open, onClose, title, children, footer }: { open: boolea
         >
         <div aria-hidden className="mx-auto mt-2 h-1 w-10 rounded-full bg-line md:hidden" />
         <div className="flex items-center justify-between gap-3 px-5 pt-2 pb-2 md:pt-4">
-          <h3 id={titleId} className="font-display font-medium text-[21px] leading-tight">{title}</h3>
+          <h3 id={titleId} className="font-display font-medium text-[21px] leading-tight">{view.title}</h3>
           <button onClick={onClose} className="-mr-2 flex size-11 items-center justify-center rounded-full text-muted hover:bg-surface-2" aria-label="Fechar">
             <X className="size-5" />
           </button>
         </div>
         </div>
-        <div className="overflow-y-auto px-5 pb-4">{children}</div>
-        {footer && <div className="pb-safe border-t border-line px-5 py-3">{footer}</div>}
+        <div className="overflow-y-auto px-5 pb-4">{view.children}</div>
+        {view.footer && <div className="pb-safe border-t border-line px-5 py-3">{view.footer}</div>}
       </div>
     </div>
   )
@@ -358,7 +371,7 @@ export function ToastProvider({ children }: { children: ReactNode }) {
           <div
             key={t.id}
             className={clsx(
-              'pointer-events-auto flex max-w-md items-center gap-3 rounded-xl py-2 pl-4 text-sm shadow-lg shadow-black/20',
+              'toast-in pointer-events-auto flex max-w-md items-center gap-3 rounded-xl py-2 pl-4 text-sm shadow-lg shadow-black/20',
               t.action ? 'pr-2' : 'pr-4 py-3',
               t.tone === 'error' ? 'bg-danger text-white dark:text-black' : 'bg-accent text-accent-ink',
             )}

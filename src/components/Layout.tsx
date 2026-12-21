@@ -58,6 +58,7 @@ export function Layout() {
     <NavLink
       to={to}
       end={to === '/'}
+      viewTransition
       className={({ isActive }) => clsx('group flex min-h-14 flex-1 flex-col items-center gap-0.5 pt-1.5 pb-1.5 text-xs font-medium', (active ?? isActive) ? 'is-active text-accent' : 'text-muted')}
     >
       <span className="flex h-8 w-14 items-center justify-center rounded-full transition-colors group-[.is-active]:bg-tint-strong"><span className="relative">{icon}<Badge n={badge} /></span></span>
@@ -68,14 +69,14 @@ export function Layout() {
   return (
     <div className="min-h-dvh md:flex">
       {/* Menu lateral (computador) */}
-      <aside className="sticky top-0 hidden h-dvh w-64 shrink-0 flex-col border-r border-line bg-surface px-3 py-5 md:flex">
+      <aside className="vt-side sticky top-0 hidden h-dvh w-64 shrink-0 flex-col border-r border-line bg-surface px-3 py-5 md:flex">
         <div className="mb-6 px-3"><Logo className="h-9" /></div>
         <NavLink to="/solicitar" className="mb-4 inline-flex h-11 items-center justify-center gap-2 rounded-xl bg-accent font-medium text-accent-ink">
           <Plus className="size-5" /> {isAdmin ? 'Novo evento' : 'Solicitar data'}
         </NavLink>
         <nav className="flex flex-col gap-0.5">
           {items.map((i) => (
-            <NavLink key={i.to} to={i.to} end={i.to === '/'}
+            <NavLink key={i.to} to={i.to} end={i.to === '/'} viewTransition
               className={({ isActive }) => clsx('flex h-10 items-center gap-3 rounded-xl px-3 text-sm', isActive ? 'bg-tint-strong font-medium text-accent' : 'text-muted hover:bg-surface-2 hover:text-ink')}>
               <span className="relative">{i.icon}<Badge n={i.badge} /></span>
               {i.label}
@@ -91,7 +92,7 @@ export function Layout() {
       <AutoInstallPrompt />
 
       {/* Barra inferior (celular) */}
-      <nav className={clsx('pb-safe fixed inset-x-0 bottom-0 z-40 border-t border-line bg-surface/95 backdrop-blur md:hidden', hideNav && 'hidden')}>
+      <nav className={clsx('vt-nav pb-safe fixed inset-x-0 bottom-0 z-40 border-t border-line bg-surface/95 backdrop-blur md:hidden', hideNav && 'hidden')}>
         <div className="flex items-end">
           {tab('/', 'Agenda', <CalendarDays className="size-6" />)}
           {tab('/minhas', 'Pedidos', <ClipboardList className="size-6" />)}

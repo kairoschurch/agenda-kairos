@@ -226,7 +226,7 @@ export function WhatsAppSheet({ text, onClose, title = 'Avisar no grupo' }: { te
   return (
     <Sheet open={!!text} onClose={onClose} title={title}>
       <p className="mb-3 text-sm text-muted">Envie esta mensagem no grupo de WhatsApp da liderança.</p>
-      <pre className="mb-4 whitespace-pre-wrap rounded-xl bg-surface-2 p-3 font-sans text-sm">{text}</pre>
+      <pre className="mb-4 whitespace-pre-wrap rounded-xl bg-surface-2 p-3 font-sans text-sm [overflow-wrap:anywhere]">{text}</pre>
       <div className="flex flex-col gap-2 pb-2">
         <a href={text ? whatsappLink(text) : '#'} target="_blank" rel="noreferrer" onClick={onClose}
           className="inline-flex h-12 items-center justify-center gap-2 rounded-xl bg-[#25D366] font-medium text-black">

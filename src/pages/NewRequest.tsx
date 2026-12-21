@@ -1,7 +1,7 @@
 import { useQueryClient } from '@tanstack/react-query'
 import clsx from 'clsx'
 import {
-  AlertTriangle, ArrowLeft, Ban, CheckCircle2, CircleCheck, Info, MessageCircle, RotateCcw, X,
+  AlertTriangle, ArrowLeft, Ban, CircleCheck, Info, MessageCircle, RotateCcw, X,
 } from 'lucide-react'
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { useNavigate, useSearchParams } from 'react-router-dom'
@@ -348,13 +348,16 @@ export function NewRequest() {
         <PageHeader title={isAdmin ? 'Evento criado' : 'Solicitação enviada'} />
         <Page>
           <div className="flex flex-col items-center py-8 text-center">
-            <CheckCircle2 className="mb-3 size-14 text-ok" />
-            <h2 className="font-display font-medium text-[26px] leading-tight">{isAdmin ? 'Pronto, já está na agenda!' : 'Solicitação enviada!'}</h2>
-            <p className="mt-1 text-sm text-muted">
+            <svg viewBox="0 0 56 56" className="mb-3 size-16 text-ok" fill="none" stroke="currentColor" strokeWidth="3.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+              <circle cx="28" cy="28" r="25" className="draw" style={{ ['--len' as string]: '158' }} transform="rotate(-90 28 28)" />
+              <path d="M17 29l7.5 7.5L39.5 21" className="draw" style={{ ['--len' as string]: '34', animationDelay: '320ms', animationDuration: '300ms' }} />
+            </svg>
+            <h2 className="rise-in font-display font-medium text-[26px] leading-tight" style={{ animationDelay: '380ms' }}>{isAdmin ? 'Pronto, já está na agenda!' : 'Solicitação enviada!'}</h2>
+            <p className="rise-in mt-1 text-sm text-muted" style={{ animationDelay: '440ms' }}>
               {done.count} data{done.count > 1 ? 's' : ''} · {isAdmin ? 'aprovado direto (registrado no histórico)' : 'aguardando aprovação de um admin'}
             </p>
           </div>
-          <div className="space-y-2">
+          <div className="rise-in space-y-2" style={{ animationDelay: '520ms' }}>
             <button onClick={() => setWaText(done.text)} className="flex h-12 w-full items-center justify-center gap-2 rounded-xl bg-[#25D366] font-medium text-black">
               <MessageCircle className="size-5" /> Avisar no grupo do WhatsApp
             </button>

@@ -59,6 +59,12 @@ export function Agenda() {
   const cellCount = weeks * 7
   const gridEnd = addDays(gridStart, cellCount - 1)
   const touch = useRef<{ x: number; y: number } | null>(null)
+  // Direção da última troca de mês, para a grade chegar pelo lado certo
+  // (guardada até a próxima troca, para que novas renderizações não cortem a animação)
+  const prevMonth = useRef(month)
+  const dirRef = useRef('')
+  if (month !== prevMonth.current) { dirRef.current = month > prevMonth.current ? 'month-next' : 'month-prev'; prevMonth.current = month }
+  const dir = dirRef.current
   const events = useEvents(gridStart, gridEnd)
   const marks = useMarks(gridStart, gridEnd)
 
@@ -190,7 +196,8 @@ export function Agenda() {
             {WEEKDAYS_ABBR.map((d, i) => <div key={i}>{d}</div>)}
           </div>
           <div
-            className="grid touch-pan-y grid-cols-7 gap-px overflow-hidden rounded-2xl border border-line bg-line"
+            key={month}
+            className={clsx('grid touch-pan-y grid-cols-7 gap-px overflow-hidden rounded-2xl border border-line bg-line', dir)}
             onTouchStart={(e) => { touch.current = { x: e.touches[0].clientX, y: e.touches[0].clientY } }}
             onTouchEnd={(e) => {
               const t = touch.current
@@ -212,7 +219,7 @@ export function Agenda() {
                 <div
                   key={k}
                   className={clsx(
-                    'relative flex min-h-14 flex-col items-center gap-1 px-0.5 pt-1.5 pb-1 sm:min-h-16 lg:min-h-24 lg:items-stretch lg:px-1.5',
+                    'relative flex min-h-14 flex-col items-center gap-1 px-0.5 pt-1.5 pb-1 transition-shadow duration-200 sm:min-h-16 lg:min-h-24 lg:items-stretch lg:px-1.5',
                     inMonth ? 'bg-surface' : 'bg-surface-2/60',
                     !inMonth && 'text-muted',
                     isSel && 'ring-2 ring-inset ring-accent',
