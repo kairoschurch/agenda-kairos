@@ -49,6 +49,8 @@ export function Agenda() {
   const month = firstOfMonth(params.get('mes') ? `${params.get('mes')}-01` : selected)
   const [filters, setFilters] = useState<Filters>(loadFilters)
   const [filterOpen, setFilterOpen] = useState(false)
+  // Celular: tocar num dia abre uma gaveta com o que há nele (no computador a lista ao lado já mostra)
+  const [daySheet, setDaySheet] = useState<DateKey | null>(null)
   useEffect(() => localStorage.setItem('filtros-agenda', JSON.stringify(filters)), [filters])
 
   const gridStart = addDays(month, -weekday(month))
@@ -110,6 +112,32 @@ export function Agenda() {
   const loading = events.isLoading || marks.isLoading
   // Se a agenda não carregou, não podemos dizer "Nada marcado" (o líder acharia que a data está livre)
   const loadError = events.error || marks.error
+
+  /** Conteúdo de um dia: datas do calendário, eventos e, se pedido, o atalho para solicitar */
+  const dayBody = (k: DateKey, withRequest: boolean) => {
+    const evs = byDay.get(k) ?? []
+    const mks = marksByDay.get(k) ?? []
+    return (
+      <div className="space-y-2">
+        {mks.map((m) => <MarkChip key={m.id} mark={m} />)}
+        {evs.map((ev) => <EventCard key={ev.id} ev={ev} refs={refs} />)}
+        {evs.length === 0 && mks.length === 0 && (
+          <p className="px-1 text-sm text-muted">Nada marcado.</p>
+        )}
+        {withRequest && k >= firstRequestable && (
+          <button onClick={() => nav(`/solicitar?data=${k}`)} className="flex min-h-11 w-full items-center justify-center gap-2 rounded-2xl border border-dashed border-accent/35 py-2.5 text-sm font-medium text-accent hover:bg-tint">
+            <CalendarPlus className="size-4" /> {isAdmin ? 'Criar evento nesta data' : 'Solicitar esta data'}
+          </button>
+        )}
+        {withRequest && k >= today && k < firstRequestable && (
+          <p className="flex items-start gap-2 rounded-2xl bg-tint px-3 py-2.5 text-sm">
+            <Info className="mt-0.5 size-4 shrink-0 text-accent" />
+            Pedidos precisam de {minLead} dias de antecedência. Para esta data, fale com um admin.
+          </p>
+        )}
+      </div>
+    )
+  }
   const minLead = refs.data?.settings.min_lead_days ?? 7
   const firstRequestable = isAdmin ? today : addDays(today, minLead)
   const headerBtn = 'flex size-11 items-center justify-center rounded-full hover:bg-surface-2'
@@ -191,7 +219,10 @@ export function Agenda() {
                   {/* O dia inteiro é o alvo de toque; os eventos (no computador) ficam por cima */}
                   <button
                     type="button"
-                    onClick={() => select(k)}
+                    onClick={() => {
+                      select(k)
+                      if (!window.matchMedia('(min-width: 1024px)').matches) setDaySheet(k)
+                    }}
                     className="absolute inset-0 focus-visible:outline-dashed focus-visible:-outline-offset-4"
                     aria-label={`${fmtDay(k)}${evs.length ? `, ${evs.length} evento${evs.length > 1 ? 's' : ''}` : ''}${festa ? ', Festa do Senhor' : outra ? ', outras datas' : ''}`}
                     aria-current={k === today ? 'date' : undefined}
@@ -210,7 +241,7 @@ export function Agenda() {
                   <span className="pointer-events-none relative flex flex-wrap justify-center gap-[3px] lg:hidden">
                     {evs.slice(0, 4).map((ev) => {
                       const color = refs.ministry.get(ev.ministry_id)?.color
-                      if (ev.is_fixed && ev.status === 'aprovado') return <span key={ev.id} className="size-[7px] rounded-full bg-accent" />
+                      if (ev.is_fixed && ev.status === 'aprovado') return <span key={ev.id} className={clsx('size-[7px] rounded-full', ev.category === 'ceia' ? 'bg-ceia' : 'bg-accent')} />
                       return ev.status === 'pendente'
                         ? <span key={ev.id} className="size-[7px] rounded-full border-[1.5px]" style={{ borderColor: color }} />
                         : <span key={ev.id} className="size-[7px] rounded-full" style={{ background: color }} />
@@ -227,7 +258,7 @@ export function Agenda() {
                       const church = ev.is_fixed && ev.status === 'aprovado'
                       return (
                         <button key={ev.id} type="button" onClick={() => nav(`/evento/${ev.id}`)} title={`${ev.time_tbd ? '' : timeOf(ev.starts_at) + ' '}${ev.title}`}
-                          className={clsx('pointer-events-auto truncate rounded px-1 text-left text-xs leading-5 hover:brightness-95', ev.status === 'pendente' && 'border border-dashed', church && 'bg-tint-strong')}
+                          className={clsx('pointer-events-auto truncate rounded px-1 text-left text-xs leading-5 hover:brightness-95', ev.status === 'pendente' && 'border border-dashed', church && (ev.category === 'ceia' ? 'bg-ceia/15' : 'bg-tint-strong'))}
                           style={church ? undefined : ev.status === 'pendente' ? { borderColor: color } : { background: `color-mix(in srgb, ${color} 16%, transparent)` }}>
                           {!ev.time_tbd && <span className="font-medium tabular-nums">{timeOf(ev.starts_at)} </span>}{ev.title}
                         </button>
@@ -243,6 +274,7 @@ export function Agenda() {
             <span className="inline-flex items-center gap-1.5"><span className="size-3.5 rounded-full ring-2 ring-inset ring-festa/70" />Festa do Senhor</span>
             <span className="inline-flex items-center gap-1.5"><span className="size-3.5 rounded-full outline-1 -outline-offset-1 outline-dashed outline-muted" />Outras datas</span>
             <span className="inline-flex items-center gap-1.5"><span className="size-[7px] rounded-full bg-accent" />Cultos</span>
+            <span className="inline-flex items-center gap-1.5"><span className="size-[7px] rounded-full bg-ceia" />Ceia</span>
             <span className="inline-flex items-center gap-1.5"><span className="size-[7px] rounded-full border-[1.5px] border-muted" />Pendente</span>
             <button type="button" onClick={() => setFilterOpen(true)} className="inline-flex min-h-8 items-center gap-1.5 underline underline-offset-2">
               <span className="flex -space-x-0.5"><span className="size-[7px] rounded-full bg-[#8b5cf6]" /><span className="size-[7px] rounded-full bg-[#0ea5e9]" /><span className="size-[7px] rounded-full bg-[#f97316]" /></span>
@@ -259,41 +291,27 @@ export function Agenda() {
               {[0, 1, 2].map((i) => <div key={i} className="h-20 animate-pulse rounded-2xl bg-surface-2" />)}
             </div>
           )}
-          {!loadError && !loading && listDays.map((k) => {
-            const evs = byDay.get(k) ?? []
-            const mks = marksByDay.get(k) ?? []
-            return (
-              <section key={k} className="mb-5">
-                <h2 className="mb-2 flex items-center gap-2 px-1 font-display font-medium text-[17px] leading-snug">
-                  {fmtDay(k)}
-                  {k === today && <span className="rounded-full bg-accent px-2 text-xs leading-5 text-accent-ink">Hoje</span>}
-                </h2>
-                <div className="space-y-2">
-                  {mks.map((m) => <MarkChip key={m.id} mark={m} />)}
-                  {evs.map((ev) => <EventCard key={ev.id} ev={ev} refs={refs} />)}
-                  {evs.length === 0 && mks.length === 0 && (
-                    <p className="px-1 text-sm text-muted">Nada marcado.</p>
-                  )}
-                  {k === listStart && k >= firstRequestable && (
-                    <button onClick={() => nav(`/solicitar?data=${k}`)} className="flex min-h-11 w-full items-center justify-center gap-2 rounded-2xl border border-dashed border-accent/35 py-2.5 text-sm font-medium text-accent hover:bg-tint">
-                      <CalendarPlus className="size-4" /> {isAdmin ? 'Criar evento nesta data' : 'Solicitar esta data'}
-                    </button>
-                  )}
-                  {k === listStart && k >= today && k < firstRequestable && (
-                    <p className="flex items-start gap-2 rounded-2xl bg-tint px-3 py-2.5 text-sm">
-                      <Info className="mt-0.5 size-4 shrink-0 text-accent" />
-                      Pedidos precisam de {minLead} dias de antecedência. Para esta data, fale com um admin.
-                    </p>
-                  )}
-                </div>
-              </section>
-            )
-          })}
+          {!loadError && !loading && listDays.map((k) => (
+            <section key={k} className="mb-5">
+              <h2 className="mb-2 flex items-center gap-2 px-1 font-display font-medium text-[17px] leading-snug">
+                {fmtDay(k)}
+                {k === today && <span className="rounded-full bg-accent px-2 font-sans text-xs leading-5 text-accent-ink">Hoje</span>}
+              </h2>
+              {dayBody(k, k === listStart)}
+            </section>
+          ))}
           {!loadError && !loading && listDays.length <= 1 && (byDay.has(listStart) || marksByDay.has(listStart)) && (
             <p className="px-1 text-sm text-muted">Sem mais eventos neste mês.</p>
           )}
         </div>
       </Page>
+
+      <Sheet open={!!daySheet} onClose={() => setDaySheet(null)}
+        title={daySheet && <span className="flex items-center gap-2">{fmtDay(daySheet)}{daySheet === today && <span className="rounded-full bg-accent px-2 font-sans text-xs leading-5 text-accent-ink">Hoje</span>}</span>}>
+        <div className="pb-2">
+          {daySheet && (loadError ? <p className="text-sm text-danger">Não foi possível carregar a agenda deste dia.</p> : dayBody(daySheet, true))}
+        </div>
+      </Sheet>
 
       <FilterSheet open={filterOpen} onClose={() => setFilterOpen(false)} filters={filters} setFilters={setFilters} refs={refs} />
     </>

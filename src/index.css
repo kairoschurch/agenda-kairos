@@ -47,6 +47,7 @@
   --danger: #b91c1c;
   --danger-bg: #fee2e2;
   --festa: #a16207;
+  --ceia: #9f1239; /* vinho: cultos com Ceia do Senhor */
   /* Superfície tingida de azul: eventos da igreja, avisos informativos e item ativo do menu */
   --tint: color-mix(in oklab, var(--accent) 8%, var(--bg));
   --tint-strong: color-mix(in oklab, var(--accent) 13%, var(--bg));
@@ -70,6 +71,7 @@
   --danger: #f87171;
   --danger-bg: #7f1d1d55;
   --festa: #facc15;
+  --ceia: #fb7185;
   --tint: color-mix(in oklab, var(--accent) 11%, var(--surface));
   --tint-strong: color-mix(in oklab, var(--accent) 17%, var(--surface));
   color-scheme: dark;
@@ -101,6 +103,7 @@
   --color-danger: var(--danger);
   --color-danger-bg: var(--danger-bg);
   --color-festa: var(--festa);
+  --color-ceia: var(--ceia);
   --color-tint: var(--tint);
   --color-tint-strong: var(--tint-strong);
 }
@@ -173,6 +176,34 @@ textarea {
     font-optical-sizing: auto;
     font-feature-settings: 'kern', 'liga', 'lnum';
     letter-spacing: -0.012em;
+  }
+}
+
+/* Janelas: sobem de baixo no celular e aparecem suavemente no computador */
+@keyframes sheet-up {
+  from { transform: translateY(100%); }
+}
+@keyframes sheet-pop {
+  from { opacity: 0; transform: translateY(12px) scale(0.98); }
+}
+@keyframes fade-in {
+  from { opacity: 0; }
+}
+.sheet-panel {
+  animation: sheet-up 320ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+.sheet-backdrop {
+  animation: fade-in 220ms ease-out;
+}
+@media (min-width: 768px) {
+  .sheet-panel {
+    animation: sheet-pop 220ms cubic-bezier(0.16, 1, 0.3, 1);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .sheet-panel,
+  .sheet-backdrop {
+    animation: none;
   }
 }
 

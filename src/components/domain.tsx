@@ -159,7 +159,7 @@ export function EventCard({ ev, refs }: { ev: AgendaEvent; refs: Refs }) {
         {time}
         <span className="min-w-0 flex-1">
           <span className="flex items-center gap-1.5 font-medium leading-snug">
-            <span aria-hidden className="flex shrink-0"><Mark className="h-3 text-accent" /></span>
+            <span aria-hidden className="flex shrink-0"><Mark className={clsx('h-3', ev.category === 'ceia' ? 'text-ceia' : 'text-accent')} /></span>
             <span className="min-w-0">{ev.title}</span>
           </span>
           <span className="block text-meta text-muted">

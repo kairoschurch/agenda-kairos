@@ -181,6 +181,7 @@ export function Tabs<T extends string>({ value, onChange, items }: { value: T; o
 export function Sheet({ open, onClose, title, children, footer }: { open: boolean; onClose: () => void; title?: ReactNode; children: ReactNode; footer?: ReactNode }) {
   const titleId = useId()
   const panelRef = useRef<HTMLDivElement>(null)
+  const drag = useRef<{ y: number; dy: number } | null>(null)
   const closeRef = useRef(onClose)
   useEffect(() => {
     closeRef.current = onClose
@@ -224,14 +225,36 @@ export function Sheet({ open, onClose, title, children, footer }: { open: boolea
   if (!open) return null
   return (
     <div className="fixed inset-0 z-50 flex items-end justify-center md:items-center">
-      <div className="absolute inset-0 bg-black/50 backdrop-blur-[2px]" onClick={onClose} />
+      <div className="sheet-backdrop absolute inset-0 bg-black/50 backdrop-blur-[2px]" onClick={onClose} />
       <div ref={panelRef} role="dialog" aria-modal="true" aria-labelledby={titleId} tabIndex={-1}
-        className="relative flex max-h-[92dvh] w-full flex-col rounded-t-3xl bg-surface shadow-2xl outline-none md:max-w-lg md:rounded-3xl">
-        <div className="flex items-center justify-between gap-3 px-5 pt-4 pb-2">
+        className="sheet-panel relative flex max-h-[92dvh] w-full flex-col rounded-t-3xl bg-surface shadow-2xl outline-none md:max-w-lg md:rounded-3xl">
+        {/* Celular: arrastar a alça ou o título para baixo fecha a janela */}
+        <div
+          className="touch-none"
+          onTouchStart={(e) => { drag.current = { y: e.touches[0].clientY, dy: 0 } }}
+          onTouchMove={(e) => {
+            if (!drag.current || !panelRef.current) return
+            drag.current.dy = Math.max(0, e.touches[0].clientY - drag.current.y)
+            panelRef.current.style.transition = 'none'
+            panelRef.current.style.transform = `translateY(${drag.current.dy}px)`
+          }}
+          onTouchEnd={() => {
+            const d = drag.current
+            drag.current = null
+            const el = panelRef.current
+            if (!d || !el) return
+            if (d.dy > 90) { closeRef.current(); return }
+            el.style.transition = 'transform 200ms cubic-bezier(0.16, 1, 0.3, 1)'
+            el.style.transform = ''
+          }}
+        >
+        <div aria-hidden className="mx-auto mt-2 h-1 w-10 rounded-full bg-line md:hidden" />
+        <div className="flex items-center justify-between gap-3 px-5 pt-2 pb-2 md:pt-4">
           <h3 id={titleId} className="font-display font-medium text-[21px] leading-tight">{title}</h3>
           <button onClick={onClose} className="-mr-2 flex size-11 items-center justify-center rounded-full text-muted hover:bg-surface-2" aria-label="Fechar">
             <X className="size-5" />
           </button>
+        </div>
         </div>
         <div className="overflow-y-auto px-5 pb-4">{children}</div>
         {footer && <div className="pb-safe border-t border-line px-5 py-3">{footer}</div>}
