@@ -24,6 +24,7 @@ export function Onboarding() {
   const [name, setName] = useState(profile?.full_name ?? '')
   const [phone, setPhone] = useState(profile?.phone ?? '')
   const [title, setTitle] = useState(profile?.title ?? 'Líder')
+  const secretaria = title === 'Secretária'   // a secretária não lidera ministério: escolher é opcional
   const [ministries, setMinistries] = useState<string[]>(profile?.requested_ministry_ids ?? [])
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<unknown>(null)
@@ -55,10 +56,11 @@ export function Onboarding() {
           <Select value={title} onChange={(e) => setTitle(e.target.value)}>
             <option>Líder</option>
             <option>Coordenador</option>
+            <option>Secretária</option>
           </Select>
         </Field>
         <div>
-          <span className="mb-1.5 block text-sm font-medium">Ministério(s) que você lidera</span>
+          <span className="mb-1.5 block text-sm font-medium">{secretaria ? 'Ministérios com que você trabalha (opcional)' : 'Ministério(s) que você lidera'}</span>
           <div className="flex flex-wrap gap-2">
             {options.map((m) => (
               <Chip key={m.id} active={ministries.includes(m.id)} color={m.color} onClick={() => toggle(m.id)}>{m.name}</Chip>
@@ -66,7 +68,7 @@ export function Onboarding() {
           </div>
         </div>
         <ErrorBox error={error} />
-        <Button block size="lg" loading={busy} disabled={!name.trim() || ministries.length === 0} onClick={submit}>
+        <Button block size="lg" loading={busy} disabled={!name.trim() || (!secretaria && ministries.length === 0)} onClick={submit}>
           Enviar cadastro
         </Button>
       </div>

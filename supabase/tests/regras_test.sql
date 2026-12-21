@@ -1,7 +1,7 @@
 -- Testes das regras de negócio. Rodar com: npx supabase test db
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(46);
+select plan(48);
 
 -- Base limpa (tudo é desfeito no rollback do final) -------------------------------
 delete from public.event_people;
@@ -52,6 +52,8 @@ select pg_temp.login('master');
 select lives_ok($$ select public.admin_update_profile((select id from u where k='lider'), 'ativo', 'lider', 'Líder', array[pg_temp.mid('Louvor'), pg_temp.mid('Mulheres')]) $$, 'master libera líder com 2 ministérios');
 select lives_ok($$ select public.admin_update_profile((select id from u where k='som'), 'ativo', 'lider', 'Coordenador', array[pg_temp.mid('Sonoplastia')]) $$, 'master libera sonoplastia');
 select lives_ok($$ select public.admin_update_profile((select id from u where k='admin'), 'ativo', 'admin', 'Líder', '{}') $$, 'master cria admin');
+select lives_ok($$ select public.admin_update_profile((select id from u where k='admin'), 'ativo', 'admin', 'Secretária', '{}') $$, 'cargo de secretária aceito');
+select throws_ok($$ select public.admin_update_profile((select id from u where k='admin'), 'ativo', 'admin', 'Tesoureiro', '{}') $$, null, 'Dados inválidos', 'cargo fora da lista é recusado');
 select lives_ok($$ select public.admin_update_profile((select id from u where k='outro'), 'ativo', 'lider', 'Líder', array[pg_temp.mid('Eleve (Jovens)')]) $$, 'master libera outro líder');
 select throws_ok($$ select public.admin_update_profile((select id from u where k='master'), 'ativo', 'lider', 'Líder', '{}') $$, null, 'É preciso existir ao menos um master ativo', 'não remove o último master');
 reset role;
