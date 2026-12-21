@@ -79,6 +79,9 @@ export function Login() {
           </div>
         )}
         <div className="mt-4"><ErrorBox error={error} /></div>
+        <p className="mt-10 text-center text-xs text-white/40">
+          <a href="/privacidade" className="underline">Privacidade</a> · <a href="/termos" className="underline">Termos de uso</a>
+        </p>
       </div>
     </div>
   )

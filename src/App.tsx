@@ -4,6 +4,7 @@ import { Layout } from './components/Layout'
 import { PageLoading } from './components/ui'
 import { useAuth } from './lib/auth'
 import { Agenda } from './pages/Agenda'
+import { Privacy, Terms } from './pages/Legal'
 import { Login } from './pages/Login'
 import { Onboarding, Waiting } from './pages/Onboarding'
 
@@ -28,6 +29,11 @@ function AdminOnly({ children }: { children: ReactNode }) {
 
 export default function App() {
   const { loading, session, profile } = useAuth()
+
+  // Páginas públicas (exigidas pelo Google para o login)
+  const path = window.location.pathname.replace(/\/$/, '')
+  if (path === '/privacidade') return <Privacy />
+  if (path === '/termos') return <Terms />
 
   if (loading) {
     return <div className="flex min-h-dvh items-center justify-center bg-bg"><PageLoading /></div>
