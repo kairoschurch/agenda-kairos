@@ -1,0 +1,9 @@
+{
+  // Site estático (Cloudflare Workers com arquivos estáticos). Rotas do app caem no index.html.
+  "name": "agenda-kairos",
+  "compatibility_date": "2026-12-01",
+  "assets": {
+    "directory": "./dist",
+    "not_found_handling": "single-page-application"
+  }
+}
