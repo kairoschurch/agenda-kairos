@@ -9,12 +9,13 @@ import {
 // ---------------------------------------------------------------------------
 // Botões e campos
 // ---------------------------------------------------------------------------
-type Variant = 'primary' | 'secondary' | 'ghost' | 'danger' | 'ok'
+type Variant = 'primary' | 'secondary' | 'ghost' | 'danger' | 'danger-outline' | 'ok'
 const variants: Record<Variant, string> = {
   primary: 'bg-accent text-accent-ink hover:opacity-90',
   secondary: 'bg-surface text-ink border border-line hover:bg-surface-2',
   ghost: 'text-ink hover:bg-surface-2',
   danger: 'bg-danger text-white hover:opacity-90 dark:text-black',
+  'danger-outline': 'bg-surface text-danger border border-danger/40 hover:bg-danger-bg',
   ok: 'bg-ok text-white hover:opacity-90 dark:text-black',
 }
 
@@ -45,7 +46,7 @@ export const Button = forwardRef<
 })
 
 const fieldBase =
-  'w-full rounded-xl border border-line bg-surface px-3 text-ink placeholder:text-muted/70 outline-none focus:border-accent focus:ring-2 focus:ring-accent/15 disabled:opacity-60'
+  'w-full rounded-xl border border-line bg-surface px-3 text-ink placeholder:text-muted outline-none focus:border-accent focus:ring-2 focus:ring-accent/15 disabled:opacity-60'
 
 export const Input = forwardRef<HTMLInputElement, InputHTMLAttributes<HTMLInputElement>>(function Input(
   { className, ...rest }, ref,
@@ -90,7 +91,7 @@ export function Chip({ active, onClick, children, color, disabled, className }: 
       onClick={onClick}
       aria-pressed={active}
       className={clsx(
-        'inline-flex h-9 items-center gap-1.5 rounded-full border px-3 text-sm transition select-none disabled:opacity-40',
+        'inline-flex h-11 items-center gap-1.5 rounded-full border px-3.5 text-sm transition select-none disabled:opacity-40 md:h-9',
         active ? 'border-accent bg-accent text-accent-ink' : 'border-line bg-surface text-ink hover:bg-surface-2',
         className,
       )}
@@ -165,7 +166,7 @@ export function Tabs<T extends string>({ value, onChange, items }: { value: T; o
           )}
         >
           {it.label}
-          {!!it.count && <span className="rounded-full bg-accent px-1.5 text-[11px] leading-5 text-accent-ink">{it.count}</span>}
+          {!!it.count && <span className="rounded-full bg-accent px-1.5 text-xs leading-5 text-accent-ink">{it.count}</span>}
         </button>
       ))}
     </div>
@@ -194,7 +195,7 @@ export function Sheet({ open, onClose, title, children, footer }: { open: boolea
       <div className="relative flex max-h-[92dvh] w-full flex-col rounded-t-3xl bg-surface shadow-2xl md:max-w-lg md:rounded-3xl">
         <div className="flex items-center justify-between gap-3 px-5 pt-4 pb-2">
           <h3 className="text-lg font-semibold">{title}</h3>
-          <button onClick={onClose} className="-mr-2 rounded-full p-2 text-muted hover:bg-surface-2" aria-label="Fechar">
+          <button onClick={onClose} className="-mr-2 flex size-11 items-center justify-center rounded-full text-muted hover:bg-surface-2" aria-label="Fechar">
             <X className="size-5" />
           </button>
         </div>
@@ -252,32 +253,69 @@ export function ReasonSheet({
   )
 }
 
+/** Confirmação com título claro (ex.: "Descartar solicitação?") */
+export function ConfirmSheet({
+  open, onClose, title, children, confirmLabel, cancelLabel = 'Voltar', variant = 'primary', onConfirm,
+}: {
+  open: boolean; onClose: () => void; title: string; children?: ReactNode; confirmLabel: string; cancelLabel?: string
+  variant?: Variant; onConfirm: () => Promise<void> | void
+}) {
+  const [busy, setBusy] = useState(false)
+  return (
+    <Sheet open={open} onClose={onClose} title={title}
+      footer={
+        <div className="flex gap-2">
+          <Button variant="secondary" block onClick={onClose}>{cancelLabel}</Button>
+          <Button variant={variant} block loading={busy} onClick={async () => {
+            setBusy(true)
+            try { await onConfirm() } finally { setBusy(false) }
+          }}>{confirmLabel}</Button>
+        </div>
+      }>
+      <div className="pb-2 text-[15px] text-muted">{children}</div>
+    </Sheet>
+  )
+}
+
 // ---------------------------------------------------------------------------
 // Avisos (toast)
 // ---------------------------------------------------------------------------
-interface Toast { id: number; text: string; tone: 'ok' | 'error' | 'info' }
-const ToastCtx = createContext<(text: string, tone?: Toast['tone']) => void>(() => {})
+interface ToastAction { label: string; onClick: () => void }
+interface Toast { id: number; text: string; tone: 'ok' | 'error' | 'info'; action?: ToastAction }
+type PushToast = (text: string, tone?: Toast['tone'], opts?: { action?: ToastAction; duration?: number }) => void
+const ToastCtx = createContext<PushToast>(() => {})
 
 export function ToastProvider({ children }: { children: ReactNode }) {
   const [items, setItems] = useState<Toast[]>([])
-  const push = useCallback((text: string, tone: Toast['tone'] = 'ok') => {
+  const dismiss = useCallback((id: number) => setItems((x) => x.filter((t) => t.id !== id)), [])
+  const push = useCallback<PushToast>((text, tone = 'ok', opts) => {
     const id = Date.now() + Math.random()
-    setItems((x) => [...x, { id, text, tone }])
-    setTimeout(() => setItems((x) => x.filter((t) => t.id !== id)), tone === 'error' ? 6000 : 3500)
-  }, [])
+    setItems((x) => [...x, { id, text, tone, action: opts?.action }])
+    setTimeout(() => dismiss(id), opts?.duration ?? (tone === 'error' ? 7000 : opts?.action ? 10000 : 5000))
+  }, [dismiss])
   return (
     <ToastCtx.Provider value={push}>
       {children}
-      <div className="pt-safe pointer-events-none fixed inset-x-0 top-3 z-[60] flex flex-col items-center gap-2 px-4">
+      <div role="status" aria-live="polite" className="pt-safe pointer-events-none fixed inset-x-0 top-3 z-[60] flex flex-col items-center gap-2 px-4">
         {items.map((t) => (
           <div
             key={t.id}
             className={clsx(
-              'pointer-events-auto max-w-md rounded-xl px-4 py-3 text-sm shadow-lg',
+              'pointer-events-auto flex max-w-md items-center gap-3 rounded-xl py-2 pl-4 text-sm shadow-lg shadow-black/20',
+              t.action ? 'pr-2' : 'pr-4 py-3',
               t.tone === 'error' ? 'bg-danger text-white dark:text-black' : 'bg-accent text-accent-ink',
             )}
           >
-            {t.text}
+            <span className="py-1">{t.text}</span>
+            {t.action && (
+              <button
+                type="button"
+                onClick={() => { dismiss(t.id); t.action!.onClick() }}
+                className="h-9 shrink-0 rounded-lg bg-white/15 px-3 font-semibold underline-offset-2 hover:bg-white/25 dark:bg-black/10"
+              >
+                {t.action.label}
+              </button>
+            )}
           </div>
         ))}
       </div>

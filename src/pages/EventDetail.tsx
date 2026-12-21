@@ -62,10 +62,28 @@ export function EventDetail() {
 
   const refresh = () => qc.invalidateQueries()
 
+  /** "10 datas (13/02 a 11/12)" ou "13/02/2027" */
+  const countLabel = (list: AgendaEvent[]) => {
+    const ds = list.map((e) => dateKeyOf(e.starts_at)).sort()
+    if (ds.length <= 1) return fmtShort(ds[0] ?? date)
+    return `${ds.length} datas (${fmtShort(ds[0]).slice(0, 5)} a ${fmtShort(ds[ds.length - 1]).slice(0, 5)})`
+  }
+
   const targets = (kind: 'approve' | 'reject' | 'cancel', s: Scope): AgendaEvent[] => {
     if (s === 'one') return [ev]
     if (kind === 'cancel') return s === 'following' ? following : seriesLive
     return seriesPending
+  }
+
+  const undoDecision = async (ids: string[]) => {
+    try {
+      await rpc('reopen_events', { p_event_ids: ids })
+      wa.open(null)
+      await refresh()
+      toast('Decisão desfeita: o pedido voltou para pendente')
+    } catch (e) {
+      toast(errorMessage(e), 'error')
+    }
   }
 
   const runDecision = async (approve: boolean, reason: string | null, s: Scope) => {
@@ -74,7 +92,8 @@ export function EventDetail() {
     try {
       await rpc('decide_events', { p_event_ids: list.map((e) => e.id), p_approve: approve, p_reason: reason })
       await refresh()
-      toast(approve ? 'Aprovado' : 'Recusado')
+      const ids = list.map((e) => e.id)
+      toast(`${approve ? 'Aprovado' : 'Recusado'}: ${countLabel(list)}`, 'ok', { action: { label: 'Desfazer', onClick: () => undoDecision(ids) } })
       wa.open(waForEvents(list, approve ? 'aprovada' : 'recusada', refs, { reason, summary: list.length > 1 ? summary : null }))
     } catch (e) {
       toast(errorMessage(e), 'error')
@@ -152,7 +171,7 @@ export function EventDetail() {
   return (
     <>
       <PageHeader title={ev.title} subtitle={ministry?.name} back={<BackBtn />}
-        actions={<button onClick={shareCurrent} className="rounded-full p-2 hover:bg-surface-2" aria-label="Enviar no WhatsApp"><MessageCircle className="size-5" /></button>} />
+        actions={<button onClick={shareCurrent} className="flex h-11 items-center gap-1.5 rounded-full px-3 text-sm font-medium hover:bg-surface-2" aria-label="Avisar no grupo do WhatsApp"><MessageCircle className="size-5" /><span className="hidden min-[380px]:inline">Avisar</span></button>} />
       <Page>
         <div className="mb-4 flex flex-wrap items-center gap-2">
           <StatusBadge status={ev.status} />
@@ -273,34 +292,43 @@ export function EventDetail() {
 
         {/* Ações */}
         <div className="mt-2 grid gap-2 sm:grid-cols-2">
-          {isAdmin && ev.status === 'pendente' && (
+          {isAdmin && ev.status === 'pendente' ? (
             <>
               <Button variant="ok" size="lg" loading={busy} onClick={() => askScope('approve')}><Check className="size-5" />Aprovar</Button>
-              <Button variant="secondary" size="lg" onClick={() => askScope('reject')}><X className="size-5" />Recusar</Button>
+              <Button variant="danger-outline" size="lg" onClick={() => askScope('reject')}><X className="size-5" />Recusar</Button>
+            </>
+          ) : (
+            <>
+              {canEdit && <Button variant="secondary" size="lg" onClick={() => nav(`/evento/${ev.id}/editar`)}><Pencil className="size-4" />Editar</Button>}
+              {canEdit && <Button variant="danger-outline" size="lg" onClick={() => askScope('cancel')}><Trash2 className="size-4" />Cancelar evento</Button>}
             </>
           )}
-          {canEdit && <Button variant="secondary" size="lg" onClick={() => nav(`/evento/${ev.id}/editar`)}><Pencil className="size-4" />Editar</Button>}
-          {canEdit && <Button variant="secondary" size="lg" className="text-danger" onClick={() => askScope('cancel')}><Trash2 className="size-4" />Cancelar evento</Button>}
         </div>
+        {isAdmin && ev.status === 'pendente' && canEdit && (
+          <div className="mt-2 flex justify-center">
+            <Button variant="ghost" size="md" onClick={() => nav(`/evento/${ev.id}/editar`)}><Pencil className="size-4" />Editar antes de decidir</Button>
+          </div>
+        )}
         {!isAdmin && own && ev.status === 'aprovado' && !ev.is_fixed && (
           <p className="mt-3 px-1 text-xs text-muted">Mudar data, horário ou espaço envia um pedido de alteração para os admins.</p>
         )}
-        <p className="mt-6 text-center text-xs text-muted">{fmtShort(date)}</p>
       </Page>
 
       {/* Escolha: só esta data ou a série */}
-      <Sheet open={!!scopeFor} onClose={() => setScopeFor(null)} title={scopeFor === 'approve' ? 'Aprovar' : scopeFor === 'reject' ? 'Recusar' : 'Cancelar'}
+      <Sheet open={!!scopeFor} onClose={() => setScopeFor(null)} title={`${scopeFor === 'approve' ? 'Aprovar' : scopeFor === 'reject' ? 'Recusar' : 'Cancelar'} quais datas?`}
         footer={<Button block size="lg" variant={scopeFor === 'approve' ? 'ok' : 'danger'} loading={busy} onClick={() => {
           if (scopeFor === 'approve') runDecision(true, null, scope)
           else if (scopeFor === 'reject') { setScopeFor(null); setRejectOpen(true) }
           else { setScopeFor(null); setCancelOpen(true) }
-        }}>Continuar</Button>}>
+        }}>{scopeFor === 'approve' ? `Aprovar ${countLabel(targets('approve', scope))}` : 'Continuar'}</Button>}>
         <p className="mb-3 text-sm text-muted">Este evento faz parte de uma série ({summary ?? 'repetição'}).</p>
         <div className="flex flex-col gap-2 pb-2">
           <Chip active={scope === 'one'} onClick={() => setScope('one')} className="h-11 justify-start">Só esta data ({fmtShort(date)})</Chip>
           {scopeFor === 'cancel' ? (
             <>
-              <Chip active={scope === 'following'} onClick={() => setScope('following')} className="h-11 justify-start">Esta e as seguintes ({following.length})</Chip>
+              {following.length > 1 && following.length < seriesLive.length && (
+                <Chip active={scope === 'following'} onClick={() => setScope('following')} className="h-11 justify-start">Esta e as seguintes ({following.length})</Chip>
+              )}
               <Chip active={scope === 'series'} onClick={() => setScope('series')} className="h-11 justify-start">Todas as datas da série ({seriesLive.length})</Chip>
             </>
           ) : (
@@ -309,11 +337,15 @@ export function EventDetail() {
         </div>
       </Sheet>
 
-      <ReasonSheet open={rejectOpen} onClose={() => setRejectOpen(false)} title="Recusar solicitação" confirmLabel="Recusar"
-        onConfirm={(r) => runDecision(false, r, scope)} />
-      <ReasonSheet open={cancelOpen} onClose={() => setCancelOpen(false)} title="Cancelar evento" required={false} confirmLabel="Cancelar evento"
+      <ReasonSheet open={rejectOpen} onClose={() => setRejectOpen(false)} title={`Recusar ${countLabel(targets('reject', scope))}?`}
+        confirmLabel={targets('reject', scope).length > 1 ? `Recusar ${targets('reject', scope).length} datas` : 'Recusar'}
+        onConfirm={(r) => runDecision(false, r, scope)}>
+        <p className="mb-3 text-sm text-muted"><b className="text-ink">{ev.title}</b> · {ministry?.name}. Quem pediu verá o motivo.</p>
+      </ReasonSheet>
+      <ReasonSheet open={cancelOpen} onClose={() => setCancelOpen(false)} title={`Cancelar ${countLabel(targets('cancel', scope))}?`} required={false}
+        confirmLabel={targets('cancel', scope).length > 1 ? `Cancelar ${targets('cancel', scope).length} datas` : 'Cancelar evento'}
         onConfirm={(r) => runCancel(r, scope)}>
-        <p className="mb-3 text-sm text-muted">O horário fica livre para outras solicitações. Fica registrado no histórico.</p>
+        <p className="mb-3 text-sm text-muted"><b className="text-ink">{ev.title}</b>{summary && targets('cancel', scope).length > 1 ? ` · ${summary}` : ''}. O horário fica livre para outras solicitações e o cancelamento fica no histórico.</p>
       </ReasonSheet>
       <ReasonSheet open={changeRejectOpen} onClose={() => setChangeRejectOpen(false)} title="Recusar alteração" confirmLabel="Recusar"
         onConfirm={(r) => decideChange(false, r)} />
@@ -328,7 +360,7 @@ export function EventDetail() {
 function BackBtn() {
   const nav = useNavigate()
   return (
-    <button onClick={() => (window.history.length > 1 ? nav(-1) : nav('/'))} className="-ml-2 rounded-full p-2 hover:bg-surface-2" aria-label="Voltar">
+    <button onClick={() => (window.history.length > 1 ? nav(-1) : nav('/'))} className="-ml-2 flex size-11 items-center justify-center rounded-full hover:bg-surface-2" aria-label="Voltar">
       <ArrowLeft className="size-5" />
     </button>
   )
@@ -366,7 +398,7 @@ function PersonRow({ ep, canEdit, onChange }: { ep: AgendaEvent['event_people'][
           className={clsx('h-7 rounded-full px-2.5 text-xs font-medium', ep.confirmed ? 'bg-ok-bg text-ok' : 'bg-surface-2 text-muted')}>
           {ep.confirmed ? 'Confirmado' : 'Pendente'}
         </button>
-        {canEdit && <button onClick={remove} className="rounded-full p-2 text-muted hover:bg-surface-2" aria-label="Remover"><Trash2 className="size-4" /></button>}
+        {canEdit && <button onClick={remove} className="flex size-11 items-center justify-center rounded-full text-muted hover:bg-surface-2" aria-label="Remover da escala"><Trash2 className="size-4" /></button>}
       </div>
     </div>
   )

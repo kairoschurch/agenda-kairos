@@ -50,13 +50,13 @@ export function Marks() {
   return (
     <>
       <PageHeader title="Festas do Senhor e Outras datas" subtitle="Marcações informativas — não bloqueiam espaços"
-        back={<button onClick={() => nav(-1)} className="-ml-2 rounded-full p-2 hover:bg-surface-2" aria-label="Voltar"><ArrowLeft className="size-5" /></button>} />
+        back={<button onClick={() => nav(-1)} className="-ml-2 flex size-11 items-center justify-center rounded-full hover:bg-surface-2" aria-label="Voltar"><ArrowLeft className="size-5" /></button>} />
       <Page>
         <div className="mb-4 flex items-center justify-between">
           <div className="flex items-center gap-1">
-            <button onClick={() => setYear(year - 1)} className="rounded-full p-2 hover:bg-surface-2" aria-label="Ano anterior"><ChevronLeft className="size-5" /></button>
+            <button onClick={() => setYear(year - 1)} className="flex size-11 items-center justify-center rounded-full hover:bg-surface-2" aria-label="Ano anterior"><ChevronLeft className="size-5" /></button>
             <span className="w-14 text-center text-lg font-semibold">{year}</span>
-            <button onClick={() => setYear(year + 1)} className="rounded-full p-2 hover:bg-surface-2" aria-label="Próximo ano"><ChevronRight className="size-5" /></button>
+            <button onClick={() => setYear(year + 1)} className="flex size-11 items-center justify-center rounded-full hover:bg-surface-2" aria-label="Próximo ano"><ChevronRight className="size-5" /></button>
           </div>
           <div className="flex gap-2">
             <Button size="sm" variant="secondary" loading={generating} onClick={generate}><Wand2 className="size-4" />{list.length ? 'Regerar' : 'Gerar datas'}</Button>

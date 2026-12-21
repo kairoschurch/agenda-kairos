@@ -4,7 +4,7 @@ import { useEffect, useMemo, useState } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
 import { ConflictList, useWhatsApp, waForEvents } from '../components/domain'
 import { Page, PageHeader } from '../components/Layout'
-import { Button, Card, Chip, ErrorBox, Field, Input, PageLoading, Select, Textarea, useToast } from '../components/ui'
+import { Button, Card, Chip, ConfirmSheet, ErrorBox, Field, Input, PageLoading, Select, Textarea, useToast } from '../components/ui'
 import { rpc, useEvent, useRefs, useSeries } from '../lib/api'
 import { useAuth } from '../lib/auth'
 import { addDays, dateKeyOf, diffDays, makeIso, timeOf, todayKey } from '../lib/dates'
@@ -42,6 +42,7 @@ export function EditEvent() {
   const [conflicts, setConflicts] = useState<ConflictInfo[]>([])
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<unknown>(null)
+  const [leaveOpen, setLeaveOpen] = useState(false)
 
   useEffect(() => {
     if (!ev || loaded) return
@@ -96,6 +97,17 @@ export function EditEvent() {
 
   const minDate = isAdmin ? undefined : addDays(todayKey(), refs.data?.settings.min_lead_days ?? 7)
   const needsApproval = !isAdmin && ev.status === 'aprovado' && slotChanged
+  const dirty = slotChanged || title !== ev.title || description !== (ev.description ?? '') || responsible !== (ev.responsible ?? '')
+    || attendance !== (ev.expected_attendance?.toString() ?? '') || ministryId !== ev.ministry_id || timeTbd !== ev.time_tbd
+    || [...supportIds].sort().join() !== ev.event_supports.map((s) => s.support_type_id).sort().join()
+  const missing = [
+    !title.trim() && 'nome do evento',
+    !spaceIds.length && 'espaço',
+    external && !location.trim() && 'local do evento externo',
+    endsAt <= startsAt && 'horário de término depois do início',
+    conflicts.length > 0 && !(isAdmin && override) && 'resolver o conflito de horário',
+  ].filter(Boolean) as string[]
+  const goBack = () => (window.history.length > 1 ? nav(-1) : nav(`/evento/${ev.id}`))
 
   const toggleSpace = (sid: string) => {
     const sp = refs.space.get(sid)
@@ -138,7 +150,7 @@ export function EditEvent() {
   return (
     <>
       <PageHeader title="Editar evento" subtitle={ev.title}
-        back={<button onClick={() => nav(-1)} className="-ml-2 rounded-full p-2 hover:bg-surface-2" aria-label="Voltar"><ArrowLeft className="size-5" /></button>} />
+        back={<button onClick={() => (dirty ? setLeaveOpen(true) : goBack())} className="-ml-2 flex size-11 items-center justify-center rounded-full hover:bg-surface-2" aria-label="Voltar"><ArrowLeft className="size-5" /></button>} />
       <Page className="pb-28">
         {ev.series_id && following.length > 1 && (
           <Card className="mb-4 p-4">
@@ -166,10 +178,10 @@ export function EditEvent() {
         <Card className="mb-4 space-y-3 p-4">
           <Field label="Data"><Input type="date" value={date} min={minDate} disabled={scope === 'following'} onChange={(e) => e.target.value && setDate(e.target.value)} /></Field>
           <div className="grid grid-cols-2 gap-2">
-            <Field label="Início"><Select value={startTime} onChange={(e) => setStartTime(e.target.value)}>{[...new Set([startTime, ...TIMES])].sort().map((t) => <option key={t}>{t}</option>)}</Select></Field>
-            <Field label="Término"><Select value={endTime} onChange={(e) => setEndTime(e.target.value)}>{[...new Set([endTime, ...TIMES, '23:59'])].sort().map((t) => <option key={t}>{t}</option>)}</Select></Field>
+            <Field label="Começa às"><Select value={startTime} onChange={(e) => setStartTime(e.target.value)}>{[...new Set([startTime, ...TIMES])].sort().map((t) => <option key={t}>{t}</option>)}</Select></Field>
+            <Field label="Termina às"><Select value={endTime} onChange={(e) => setEndTime(e.target.value)}>{[...new Set([endTime, ...TIMES, '23:59'])].sort().map((t) => <option key={t}>{t}</option>)}</Select></Field>
           </div>
-          <Field label="Termina">
+          <Field label="Dia do término">
             <Select value={extraDays} onChange={(e) => setExtraDays(Number(e.target.value))}>
               <option value={0}>No mesmo dia</option>
               {[1, 2, 3, 4, 5, 6].map((n) => <option key={n} value={n}>{n} dia{n > 1 ? 's' : ''} depois</option>)}
@@ -217,14 +229,21 @@ export function EditEvent() {
       </Page>
       <div className="pb-safe fixed inset-x-0 bottom-0 z-40 border-t border-line bg-surface/95 px-4 py-3 backdrop-blur md:left-64">
         <div className="mx-auto max-w-3xl">
-          <Button block size="lg" loading={busy}
-            disabled={!title.trim() || !spaceIds.length || (external && !location.trim()) || endsAt <= startsAt || (conflicts.length > 0 && !(isAdmin && override))}
-            onClick={save}>
-            {needsApproval ? 'Enviar pedido de alteração' : 'Salvar'}
+          {missing.length > 0 ? (
+            <p className="mb-2 text-sm text-danger">Falta: {missing.join(' · ')}</p>
+          ) : !dirty ? (
+            <p className="mb-2 text-sm text-muted">Nada alterado ainda.</p>
+          ) : null}
+          <Button block size="lg" loading={busy} disabled={missing.length > 0 || !dirty} onClick={save}>
+            {needsApproval ? 'Enviar pedido de alteração' : 'Salvar alterações'}
           </Button>
         </div>
       </div>
       {wa.sheet}
+      <ConfirmSheet open={leaveOpen} onClose={() => setLeaveOpen(false)} title="Descartar as alterações?"
+        confirmLabel="Descartar" variant="danger" cancelLabel="Continuar editando" onConfirm={() => { setLeaveOpen(false); goBack() }}>
+        O evento continua como estava. O que você mudou aqui não será salvo.
+      </ConfirmSheet>
     </>
   )
 }

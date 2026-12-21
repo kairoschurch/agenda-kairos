@@ -46,28 +46,28 @@ export function Login() {
   }
 
   return (
-    <div className="flex min-h-dvh flex-col items-center justify-center bg-black px-6 text-white">
+    <div className="flex min-h-dvh flex-col items-center justify-center bg-[#020b6b] px-6 text-white">
       <div className="w-full max-w-sm">
-        <div className="mb-10 flex justify-center [&_.logo-img]:text-white">
-          <Logo className="h-20" />
+        <div className="mb-10 flex justify-center">
+          <Logo className="h-20 text-white" />
         </div>
         <h1 className="mb-1 text-center text-xl font-semibold">Agenda da Igreja</h1>
-        <p className="mb-8 text-center text-sm text-white/60">Acesso exclusivo para a liderança</p>
+        <p className="mb-8 text-center text-sm text-white/75">Acesso exclusivo para a liderança</p>
 
         <button
           onClick={google}
           disabled={busy}
-          className="flex h-12 w-full items-center justify-center gap-3 rounded-xl bg-white font-medium text-black transition hover:bg-white/90 disabled:opacity-60"
+          className="flex h-12 w-full items-center justify-center gap-3 rounded-xl bg-white font-medium text-[#0c0f2e] transition hover:bg-white/90 disabled:opacity-60"
         >
           <GoogleIcon /> Entrar com Google
         </button>
-        <p className="mt-4 text-center text-xs text-white/50">
+        <p className="mt-4 text-center text-sm text-white/70">
           No primeiro acesso, você preenche um cadastro rápido e aguarda a liberação de um admin.
         </p>
 
         {DEV_LOGIN && (
-          <div className="mt-8 rounded-2xl border border-white/15 p-4">
-            <p className="mb-3 text-xs uppercase tracking-wider text-white/50">Desenvolvimento</p>
+          <div className="mt-8 rounded-2xl border border-white/20 p-4">
+            <p className="mb-3 text-xs uppercase tracking-wider text-white/70">Desenvolvimento</p>
             <div className="space-y-3 text-black">
               <Field><Input placeholder="e-mail" value={email} onChange={(e) => setEmail(e.target.value)} /></Field>
               <Field><Input placeholder="senha" type="password" value={password} onChange={(e) => setPassword(e.target.value)} /></Field>
@@ -79,7 +79,7 @@ export function Login() {
           </div>
         )}
         <div className="mt-4"><ErrorBox error={error} /></div>
-        <p className="mt-10 text-center text-xs text-white/40">
+        <p className="mt-10 text-center text-sm text-white/75">
           <a href="/privacidade" className="underline">Privacidade</a> · <a href="/termos" className="underline">Termos de uso</a>
         </p>
       </div>

@@ -33,7 +33,7 @@ export function useNavItems() {
 function Badge({ n }: { n?: number }) {
   if (!n) return null
   return (
-    <span className="absolute -top-1 -right-2 min-w-5 rounded-full bg-danger px-1 text-center text-[11px] font-semibold leading-5 text-white dark:text-black">
+    <span className="absolute -top-1 -right-2 min-w-5 rounded-full bg-danger px-1 text-center text-xs font-semibold leading-5 text-white dark:text-black">
       {n > 99 ? '99+' : n}
     </span>
   )
@@ -52,7 +52,7 @@ export function Layout() {
     <NavLink
       to={to}
       end={to === '/'}
-      className={({ isActive }) => clsx('flex flex-1 flex-col items-center gap-0.5 pt-2 pb-1.5 text-[11px]', (active ?? isActive) ? 'text-ink' : 'text-muted')}
+      className={({ isActive }) => clsx('flex min-h-14 flex-1 flex-col items-center gap-0.5 pt-2 pb-1.5 text-xs font-medium', (active ?? isActive) ? 'text-ink' : 'text-muted')}
     >
       <span className="relative">{icon}<Badge n={badge} /></span>
       {label}
@@ -91,7 +91,7 @@ export function Layout() {
             <span className="-mt-5 flex size-14 items-center justify-center rounded-2xl bg-accent text-accent-ink shadow-lg ring-4 ring-bg">
               <Plus className="size-7" />
             </span>
-            <span className="mt-0.5 text-[11px] text-muted">{isAdmin ? 'Novo' : 'Solicitar'}</span>
+            <span className="mt-0.5 text-xs font-medium text-muted">{isAdmin ? 'Novo' : 'Solicitar'}</span>
           </NavLink>
           {fourth ? tab(fourth.to, fourth.label, <span className="[&>svg]:size-6">{fourth.icon}</span>, fourth.badge) : <span className="flex-1" />}
           {tab('/mais', 'Mais', <Menu className="size-6" />, moreBadge, moreActive)}

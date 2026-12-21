@@ -29,8 +29,8 @@ export const RECURRENCE_LABELS: Record<RecurrenceType, string> = {
   none: 'Data única',
   weekly: 'Toda semana',
   biweekly: 'A cada 2 semanas',
-  monthly_day: 'Todo mês no mesmo dia',
-  monthly_nth: 'Todo mês numa semana',
+  monthly_day: 'Todo mês, mesmo dia',
+  monthly_nth: 'Todo mês, ex.: 2º sábado',
   dates: 'Datas avulsas',
 }
 

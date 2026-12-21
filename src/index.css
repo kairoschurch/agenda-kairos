@@ -3,14 +3,16 @@
 
 @custom-variant dark (&:where(.dark, .dark *));
 
+/* Identidade Kairós: azul (#010A6B, do logo) e branco. Neutros levemente azulados. */
 :root {
-  --bg: #f6f6f5;
+  --brand: #020b6b;
+  --bg: #f5f6fa;
   --surface: #ffffff;
-  --surface-2: #f0f0ef;
-  --line: #e4e4e2;
-  --ink: #0a0a0a;
-  --muted: #6b6b6b;
-  --accent: #0a0a0a;
+  --surface-2: #eceef5;
+  --line: #dfe2ec;
+  --ink: #0c0f2e;
+  --muted: #565b72;
+  --accent: #020b6b;
   --accent-ink: #ffffff;
   --ok: #15803d;
   --ok-bg: #dcfce7;
@@ -23,14 +25,15 @@
 }
 
 .dark {
-  --bg: #0a0a0a;
-  --surface: #141414;
-  --surface-2: #1d1d1d;
-  --line: #2b2b2b;
-  --ink: #f5f5f5;
-  --muted: #a3a3a3;
-  --accent: #f5f5f5;
-  --accent-ink: #0a0a0a;
+  --brand: #ffffff;
+  --bg: #070917;
+  --surface: #0f1226;
+  --surface-2: #181c35;
+  --line: #262b49;
+  --ink: #eef0fa;
+  --muted: #a6abc6;
+  --accent: #b3bdff;
+  --accent-ink: #020b6b;
   --ok: #4ade80;
   --ok-bg: #14532d55;
   --warn: #fbbf24;
@@ -43,6 +46,7 @@
 
 @theme inline {
   --font-sans: 'Inter Variable', ui-sans-serif, system-ui, -apple-system, sans-serif;
+  --color-brand: var(--brand);
   --color-bg: var(--bg);
   --color-surface: var(--surface);
   --color-surface-2: var(--surface-2);
@@ -71,10 +75,15 @@ body {
   font-feature-settings: 'cv11', 'ss01';
 }
 
+::selection {
+  background: color-mix(in srgb, var(--accent) 22%, transparent);
+}
+
 input,
 select,
 textarea {
   font-size: 16px; /* evita zoom automático no iPhone */
+  caret-color: var(--accent);
 }
 
 .pb-safe {
@@ -84,7 +93,10 @@ textarea {
   padding-top: env(safe-area-inset-top);
 }
 
-.logo-img {
-  display: block;
-  color: var(--ink);
+/* Em camada, para que classes utilitárias (ex.: text-white no login) possam trocar a cor */
+@layer components {
+  .logo-img {
+    display: block;
+    color: var(--brand);
+  }
 }

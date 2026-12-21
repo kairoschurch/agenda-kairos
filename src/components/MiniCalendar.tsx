@@ -12,11 +12,11 @@ export function MiniCalendar({ value, onChange, min, max }: { value: DateKey[]; 
   return (
     <div className="rounded-2xl border border-line p-3">
       <div className="mb-2 flex items-center justify-between">
-        <button type="button" onClick={() => setMonth(addMonthsKey(month, -1))} className="rounded-full p-1.5 hover:bg-surface-2" aria-label="Mês anterior"><ChevronLeft className="size-5" /></button>
+        <button type="button" onClick={() => setMonth(addMonthsKey(month, -1))} className="flex size-11 items-center justify-center rounded-full hover:bg-surface-2" aria-label="Mês anterior"><ChevronLeft className="size-5" /></button>
         <span className="text-sm font-medium">{monthLabel(month)}</span>
-        <button type="button" onClick={() => setMonth(addMonthsKey(month, 1))} className="rounded-full p-1.5 hover:bg-surface-2" aria-label="Próximo mês"><ChevronRight className="size-5" /></button>
+        <button type="button" onClick={() => setMonth(addMonthsKey(month, 1))} className="flex size-11 items-center justify-center rounded-full hover:bg-surface-2" aria-label="Próximo mês"><ChevronRight className="size-5" /></button>
       </div>
-      <div className="grid grid-cols-7 text-center text-[11px] text-muted">
+      <div className="grid grid-cols-7 text-center text-xs text-muted">
         {WEEKDAYS_SHORT.map((d, i) => <div key={i} className="py-1">{d}</div>)}
       </div>
       <div className="grid grid-cols-7 gap-1">
@@ -30,7 +30,7 @@ export function MiniCalendar({ value, onChange, min, max }: { value: DateKey[]; 
               disabled={!!disabled}
               onClick={() => toggle(k)}
               className={clsx(
-                'h-9 rounded-lg text-sm transition disabled:opacity-25',
+                'h-10 rounded-lg text-sm tabular-nums transition disabled:opacity-25',
                 !inMonth && 'text-muted/50',
                 sel.has(k) ? 'bg-accent font-semibold text-accent-ink' : 'hover:bg-surface-2',
               )}

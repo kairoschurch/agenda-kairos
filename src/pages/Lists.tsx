@@ -151,12 +151,28 @@ export function Approvals() {
     await qc.invalidateQueries()
   }
 
+  const rangeOf = (evs: AgendaEvent[]) => {
+    const ds = evs.map((e) => dateKeyOf(e.starts_at)).sort()
+    if (ds.length <= 1) return ds[0] ? fmtShort(ds[0]) : ''
+    return `${ds.length} datas (${fmtShort(ds[0]).slice(0, 5)} a ${fmtShort(ds[ds.length - 1]).slice(0, 5)})`
+  }
+  const undo = async (ids: string[]) => {
+    try {
+      await rpc('reopen_events', { p_event_ids: ids })
+      wa.open(null)
+      await done()
+      toast('Decisão desfeita: o pedido voltou para pendente')
+    } catch (e) {
+      toast(errorMessage(e), 'error')
+    }
+  }
+
   const decide = async (g: Group, approve: boolean, reason: string | null, ids = sel(g)) => {
     setBusy(g.key)
     try {
       await rpc('decide_events', { p_event_ids: ids, p_approve: approve, p_reason: reason })
-      toast(approve ? 'Aprovado' : 'Recusado')
       const evs = g.events.filter((e) => ids.includes(e.id))
+      toast(`${approve ? 'Aprovado' : 'Recusado'}: ${g.events[0].title} · ${rangeOf(evs)}`, 'ok', { action: { label: 'Desfazer', onClick: () => undo(ids) } })
       wa.open(waForEvents(evs, approve ? 'aprovada' : 'recusada', refs, { reason, summary: evs.length > 1 ? g.summary : null }))
       await done()
     } catch (e) {
@@ -202,25 +218,34 @@ export function Approvals() {
                     const ids = sel(g)
                     const first = g.events[0]
                     return (
-                      <GroupCard key={g.key} g={g} refs={refs} right={<span className="text-xs text-muted">{fmt(first.created_at, 'dd/MM HH:mm')}</span>}>
-                        <p className="mt-1 text-[13px] text-muted">Por {profiles.name(first.created_by) ?? '—'}</p>
+                      <GroupCard key={g.key} g={g} refs={refs}>
+                        <p className="mt-1 text-[13px] text-muted">Pedido por {profiles.name(first.created_by) ?? '—'} em {fmt(first.created_at, "dd/MM 'às' HH:mm")}</p>
                         {first.event_supports.length > 0 && <p className="mt-1 text-[13px] text-muted">Apoio: {first.event_supports.map((s) => refs.supportType.get(s.support_type_id)?.name).join(', ')}</p>}
                         {first.description && <p className="mt-2 line-clamp-3 text-sm">{first.description}</p>}
                         {g.events.length > 1 && (
-                          <div className="mt-3 flex flex-wrap gap-1.5">
-                            {g.events.map((e) => (
-                              <button key={e.id} type="button" onClick={() => toggle(g, e.id)}
-                                className={clsx('h-8 rounded-full border px-2.5 text-xs', ids.includes(e.id) ? 'border-accent bg-accent text-accent-ink' : 'border-line text-muted line-through')}>
-                                {fmtShort(dateKeyOf(e.starts_at)).slice(0, 5)}
-                              </button>
-                            ))}
-                          </div>
+                          <fieldset className="mt-3">
+                            <legend className="mb-2 text-sm text-muted">Toque numa data para tirá-la desta decisão</legend>
+                            <div className="flex flex-wrap gap-2">
+                              {g.events.map((e) => {
+                                const on = ids.includes(e.id)
+                                return (
+                                  <button key={e.id} type="button" onClick={() => toggle(g, e.id)} aria-pressed={on}
+                                    className={clsx('inline-flex h-11 items-center gap-1.5 rounded-full border px-3 text-sm tabular-nums', on ? 'border-accent bg-accent/10 font-medium text-ink' : 'border-line text-muted')}>
+                                    <span className={clsx('flex size-4 items-center justify-center rounded border', on ? 'border-accent bg-accent text-accent-ink' : 'border-muted')}>
+                                      {on && <Check className="size-3" strokeWidth={3} />}
+                                    </span>
+                                    {fmtShort(dateKeyOf(e.starts_at)).slice(0, 5)}
+                                  </button>
+                                )
+                              })}
+                            </div>
+                          </fieldset>
                         )}
                         <div className="mt-3 flex gap-2">
-                          <Button variant="ok" size="sm" className="flex-1" disabled={!ids.length} loading={busy === g.key} onClick={() => decide(g, true, null)}>
+                          <Button variant="ok" size="md" className="flex-1" disabled={!ids.length} loading={busy === g.key} onClick={() => decide(g, true, null)}>
                             <Check className="size-4" />Aprovar{g.events.length > 1 ? ` (${ids.length})` : ''}
                           </Button>
-                          <Button variant="secondary" size="sm" className="flex-1" disabled={!ids.length} onClick={() => setRejecting({ kind: 'events', ids, group: g })}>
+                          <Button variant="danger-outline" size="md" className="flex-1" disabled={!ids.length} onClick={() => setRejecting({ kind: 'events', ids, group: g })}>
                             <X className="size-4" />Recusar{g.events.length > 1 ? ` (${ids.length})` : ''}
                           </Button>
                         </div>
@@ -246,8 +271,8 @@ export function Approvals() {
                         <p className="mt-1 text-[13px] text-muted">Por {profiles.name(c.requested_by) ?? '—'}</p>
                       </Link>
                       <div className="mt-3 flex gap-2">
-                        <Button variant="ok" size="sm" className="flex-1" loading={busy === c.id} onClick={() => decideChange(c, true, null)}><Check className="size-4" />Aprovar</Button>
-                        <Button variant="secondary" size="sm" className="flex-1" onClick={() => setRejecting({ kind: 'change', id: c.id, ev: c.event })}><X className="size-4" />Recusar</Button>
+                        <Button variant="ok" size="md" className="flex-1" loading={busy === c.id} onClick={() => decideChange(c, true, null)}><Check className="size-4" />Aprovar</Button>
+                        <Button variant="danger-outline" size="md" className="flex-1" onClick={() => setRejecting({ kind: 'change', id: c.id, ev: c.event })}><X className="size-4" />Recusar</Button>
                       </div>
                     </Card>
                   ))}
@@ -257,7 +282,9 @@ export function Approvals() {
           </>
         )}
       </Page>
-      <ReasonSheet open={!!rejecting} onClose={() => setRejecting(null)} title={rejecting?.kind === 'change' ? 'Recusar alteração' : 'Recusar solicitação'} confirmLabel="Recusar"
+      <ReasonSheet open={!!rejecting} onClose={() => setRejecting(null)}
+        title={rejecting?.kind === 'change' ? 'Recusar a alteração?' : `Recusar ${rejecting ? rangeOf(rejecting.group.events.filter((e) => rejecting.ids.includes(e.id))) : ''}?`}
+        confirmLabel={rejecting?.kind === 'events' && rejecting.ids.length > 1 ? `Recusar ${rejecting.ids.length} datas` : 'Recusar'}
         onConfirm={async (r) => {
           if (!rejecting) return
           if (rejecting.kind === 'events') await decide(rejecting.group, false, r, rejecting.ids)
@@ -265,7 +292,15 @@ export function Approvals() {
             const c = q.data?.changes.find((x) => x.id === rejecting.id)
             if (c) await decideChange(c, false, r)
           }
-        }} />
+        }}>
+        {rejecting && (
+          <p className="mb-3 text-sm text-muted">
+            <b className="text-ink">{rejecting.kind === 'events' ? rejecting.group.events[0].title : rejecting.ev.title}</b>
+            {' · '}{refs.ministry.get(rejecting.kind === 'events' ? rejecting.group.events[0].ministry_id : rejecting.ev.ministry_id)?.name}.
+            {' '}Quem pediu verá o motivo.
+          </p>
+        )}
+      </ReasonSheet>
       {wa.sheet}
     </>
   )

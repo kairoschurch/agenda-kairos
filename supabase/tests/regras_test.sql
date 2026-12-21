@@ -1,7 +1,7 @@
 -- Testes das regras de negócio. Rodar com: npx supabase test db
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(42);
+select plan(46);
 
 -- Base limpa (tudo é desfeito no rollback do final) -------------------------------
 delete from public.event_people;
@@ -160,6 +160,16 @@ select lives_ok($$ select public.create_events(jsonb_build_object(
   'admin cria por cima do conflito');
 select ok((select conflict_override and status = 'aprovado' from public.events where title = 'Vigília'), 'marcado como conflito liberado e já aprovado');
 select ok((select count(*) from public.audit_log where action in ('solicitou', 'aprovou', 'recusou', 'criou', 'pediu alteração', 'aprovou alteração', 'confirmou apoio')) >= 8, 'histórico registra as ações');
+reset role;
+
+-- 8b. Desfazer decisão
+select pg_temp.login('admin');
+select is(public.reopen_events(array(select id from public.events where title = 'Sábado Sacerdotal' and public.local_date(starts_at) = '2027-02-13')), 1, 'admin desfaz aprovação recente');
+select is((select status from public.events where title = 'Sábado Sacerdotal' and public.local_date(starts_at) = '2027-02-13'), 'pendente', 'evento volta a pendente');
+select is(public.decide_events(array(select id from public.events where title = 'Sábado Sacerdotal' and public.local_date(starts_at) = '2027-02-13'), true), 1, 'aprova de novo');
+reset role;
+select pg_temp.login('lider');
+select throws_ok($$ select public.reopen_events(array(select id from public.events where title = 'Sábado Sacerdotal')) $$, '42501', null, 'líder não desfaz decisão');
 reset role;
 
 -- 9. Cancelamento libera o horário

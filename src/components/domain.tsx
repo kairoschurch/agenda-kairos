@@ -13,10 +13,10 @@ import { Button, Sheet, useToast } from './ui'
 type Refs = ReturnType<typeof useRefs>
 
 export function Logo({ className }: { className?: string }) {
-  return <span className={clsx('logo-img [&>svg]:h-full [&>svg]:w-auto', className)} dangerouslySetInnerHTML={{ __html: logoSvg }} />
+  return <span role="img" aria-label="Kairós Church — Casa Apostólica" className={clsx('logo-img [&>svg]:h-full [&>svg]:w-auto', className)} dangerouslySetInnerHTML={{ __html: logoSvg }} />
 }
 export function Mark({ className }: { className?: string }) {
-  return <span className={clsx('logo-img [&>svg]:h-full [&>svg]:w-auto', className)} dangerouslySetInnerHTML={{ __html: markSvg }} />
+  return <span role="img" aria-label="Kairós" className={clsx('logo-img [&>svg]:h-full [&>svg]:w-auto', className)} dangerouslySetInnerHTML={{ __html: markSvg }} />
 }
 
 // ---------------------------------------------------------------------------
