@@ -23,20 +23,17 @@ Tudo no plano gratuito. Use o **e-mail da igreja** em todas as contas e ative a 
 1. Acesse console.cloud.google.com com a conta da igreja → crie o projeto "Agenda Kairós".
 2. **APIs e serviços → Tela de consentimento OAuth**: tipo *Externo*, nome "Agenda Kairós", e-mail de suporte da igreja. Escopos: só os básicos (email, profile). Publique o app ("Em produção"); com escopos básicos não precisa de verificação.
 3. **Credenciais → Criar credenciais → ID do cliente OAuth → Aplicativo da Web**:
-   - Origens JavaScript autorizadas: `https://<seu-site>.pages.dev`
+   - Origens JavaScript autorizadas: o endereço do site (passo 4)
    - URIs de redirecionamento autorizados: `https://<ref-do-projeto>.supabase.co/auth/v1/callback`
 4. Copie o **Client ID** e o **Client secret** e cole em **Supabase → Authentication → Sign In / Providers → Google** (ative).
 5. Em **Supabase → Authentication → Sign In / Providers → Email**, **desative** o login por e-mail (só Google).
-6. Em **Supabase → Authentication → URL Configuration**: *Site URL* = `https://<seu-site>.pages.dev` e adicione a mesma URL em *Redirect URLs*.
+6. Em **Supabase → Authentication → URL Configuration**: *Site URL* = o endereço do site (passo 4) e adicione a mesma URL em *Redirect URLs*.
 
-## 4. Site (Cloudflare Pages)
-1. Cloudflare → Workers & Pages → Criar → Pages → **Conectar ao Git** → escolha o repositório.
-2. Build: comando `npm run build`, pasta de saída `dist`.
-3. Variáveis de ambiente:
-   - `VITE_SUPABASE_URL` = URL do projeto Supabase
-   - `VITE_SUPABASE_ANON_KEY` = chave pública
-   - `NODE_VERSION` = `22`
-4. Salve e publique. O endereço fica `https://<seu-site>.pages.dev`. Cada push no GitHub publica de novo sozinho.
+## 4. Site (Cloudflare)
+1. Cloudflare → Workers & Pages → Criar → **Importar um repositório** → escolha `agenda-kairos`.
+2. Comando de build `npm run build`; comando de deploy `npx wrangler deploy` (padrão). A configuração já está em `wrangler.jsonc`.
+3. Não precisa de variáveis: a URL do Supabase e a chave pública ficam em `.env.production`. Se trocar de projeto Supabase, atualize esse arquivo.
+4. O endereço fica em **Settings → Domains & Routes** (`https://agenda-kairos.<sua-conta>.workers.dev`). Cada push no GitHub publica de novo sozinho.
 
 ## 5. Primeiro acesso
 1. **Você entra primeiro** → vira **master** automaticamente.
