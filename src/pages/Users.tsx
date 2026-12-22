@@ -155,7 +155,7 @@ function UserSheet({ profile, currentMinistries, onClose }: { profile: Profile |
         </div>
         <div className="grid grid-cols-2 gap-2">
           <Field label="Função">
-            <Select value={title} onChange={(e) => setTitle(e.target.value)}><option>Líder</option><option>Coordenador</option><option>Secretária</option></Select>
+            <Select value={title} onChange={(e) => setTitle(e.target.value)}><option>Líder</option><option>Coordenador</option><option>Secretária</option><option>Pastor(a)</option></Select>
           </Field>
           <Field label="Papel" hint={!isMaster ? 'Só o master altera papéis' : undefined}>
             <Select value={role} disabled={!isMaster} onChange={(e) => setRole(e.target.value)}>

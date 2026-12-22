@@ -5,7 +5,7 @@ Referência das decisões tomadas antes do desenvolvimento. Mudou alguma regra? 
 ## Acesso
 - Só a liderança acessa. Membros não têm acesso.
 - Entrada **somente com Google** (sem senha e sem e-mail automático).
-- Primeiro acesso: a pessoa entra com Google, informa nome, WhatsApp, função (Líder, Coordenador ou Secretária) e ministério(s) (opcional para a secretária). Fica **aguardando** até um admin liberar.
+- Primeiro acesso: a pessoa entra com Google, informa nome, WhatsApp, função (Líder, Coordenador, Secretária ou Pastor(a)) e ministério(s) (opcional para secretária e pastor(a)). Fica **aguardando** até um admin liberar.
 - O **primeiro usuário** a entrar no sistema vira **master** automaticamente.
 
 | Papel | Quem | Pode |
@@ -16,6 +16,7 @@ Referência das decisões tomadas antes do desenvolvimento. Mudou alguma regra? 
 
 - Líder e coordenador têm as mesmas permissões. Um líder pode estar em mais de um ministério.
 - Secretária é uma função como as outras: o que ela pode fazer vem do papel escolhido pelo master (Líder: vê a agenda e pede pelos ministérios em que estiver; Admin: aprova e cria eventos direto).
+- Pastor(a) funciona igual: liberado como Líder e sem ministério, só consulta a agenda; com um ministério marcado, também pode pedir datas por ele.
 - Basta **um** admin aprovar.
 
 ## Ministérios e espaços
